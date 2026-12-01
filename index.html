@@ -319,6 +319,31 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 .modeCard small { grid-column: 1; color: var(--muted); font-size: 13px; font-weight: 600; }
 .modeCard .rec { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-family: var(--display); color: var(--gold); font-size: 18px; text-align: right; }
 .modeCard:disabled { opacity: 0.35; }
+
+/* ---------- 2.0 : refonte de l'interface (anime futuriste) ---------- */
+#title::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+  background: repeating-linear-gradient(115deg, transparent 0 60px, rgba(111,220,255,0.06) 60px 62px, transparent 62px 140px, rgba(255,90,36,0.07) 140px 141px);
+  background-size: 400px 400px; animation: drift 14s linear infinite; }
+@keyframes drift { to { background-position: 400px 0; } }
+.mbtn { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 rgba(255,90,36,0); }
+.mbtn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--ember), transparent); opacity: 0; transition: opacity .15s; }
+.mbtn:hover::after, .mbtn:active::after { opacity: 1; }
+.mbtn:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 18px rgba(255,90,36,0.25); }
+.panel, .modeCard, .chap, .wt { position: relative; background-image: linear-gradient(135deg, rgba(111,220,255,0.06), rgba(255,90,36,0.04) 60%, transparent), linear-gradient(var(--panel), var(--panel)); }
+.panel::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--ki), var(--ember) 60%, transparent); }
+.hdr h2 { background: linear-gradient(180deg, #fff 40%, #ffd9a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tabs button { font-size: 16px; letter-spacing: 0.04em; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.stat.skill { border-left: 3px solid color-mix(in srgb, var(--c) 35%, transparent); padding-left: 8px; }
+.stat.skill.got { border-left-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
+.stat.skill .v { font-size: 22px; }
+.chip.lockd { opacity: 0.55; border-style: dashed; }
+.modeCard:not(:disabled):hover { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 40%, transparent); }
+#credits { z-index: 45; background: radial-gradient(circle at 50% 30%, #1a0a20, #000 75%); justify-content: center; overflow: hidden; cursor: pointer; }
+#credits .roll { text-align: center; animation: roll 30s linear forwards; padding-top: 100vh; }
+#credits h3 { font-family: var(--display); font-weight: 500; font-size: 18px; letter-spacing: 0.3em; color: var(--muted); margin: 34px 0 4px; }
+#credits p { font-size: 22px; font-weight: 700; margin: 0; line-height: 1.4; }
+#credits .big { font-family: var(--display); font-size: 44px; color: var(--gold); margin-top: 60px; }
+@keyframes roll { to { transform: translateY(calc(-100% - 20px)); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -404,7 +429,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <section id="heroS" class="screen" hidden>
   <div class="panel">
     <div class="hdr"><button class="back" data-back aria-label="Retour">←</button><h2 id="heroTitle">Héros</h2></div>
-    <div class="tabs"><button data-tab="stats" class="on">STATS</button><button data-tab="forms">FORMES</button><button data-tab="ach">DÉFIS</button><button data-tab="look">LOOK</button></div>
+    <div class="tabs"><button data-tab="stats" class="on">STATS</button><button data-tab="skills">COMPÉTENCES</button><button data-tab="forms">FORMES</button><button data-tab="ach">DÉFIS</button><button data-tab="look">LOOK</button></div>
     <div class="list" id="heroBody"></div>
   </div>
 </section>
@@ -436,6 +461,20 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <section id="wheel" hidden>
   <div class="wbox"><div class="whdr"><b>TECHNIQUES</b><span class="small">Le temps ralentit · touche une technique</span><button id="wClose" aria-label="Fermer">✕</button></div><div class="wgrid" id="wGrid"></div></div>
 </section>
+<section id="credits" class="screen" hidden>
+  <div class="roll">
+    <h1 class="logo">LIMIT<br>BREAKER<span>AU-DELÀ</span></h1>
+    <p class="small">Merci d'avoir joué.</p>
+    <h3>Direction créative</h3><p>Toi</p>
+    <h3>Développement, personnages, effets, musique</h3><p>Claude</p>
+    <h3>Héros</h3><p>Kaen</p>
+    <h3>Avec</h3><p>Maîtresse Oru · Lumen · Veyl</p>
+    <h3>Et les adversaires</h3><p>Skarn · Lyss · Drekk · Vorath · Écho · Nyx · Aeon · Zéro<br>Mordrak · Ishra · Horlos · Fracture · Nihil</p>
+    <h3>Moteur</h3><p>Three.js · Web Audio</p>
+    <p class="big">Il n'existe aucune limite.</p>
+    <p class="small">Touche l'écran pour continuer</p>
+  </div>
+</section>
 <section id="rotate" class="screen" hidden><div class="ph"></div><b>Tourne ton téléphone</b><span class="small">Le jeu se joue en paysage.</span></section>
 <section id="start" class="screen"><h1 class="logo">LIMIT<br>BREAKER<span>AU-DELÀ</span></h1><p id="startTxt">CHARGEMENT…</p><div id="loadErr"></div></section>
 
@@ -456,6 +495,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <script src="js/game.js"></script>
 <script src="js/game2.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/progress.js"></script>
 
 </body>
 </html>

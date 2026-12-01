@@ -67,7 +67,7 @@
       }
       const air = o.pos.y - LB.world.groundY(o.pos.x, o.pos.z) > 3;
       const knock = o.facing(V()).multiplyScalar(36); knock.y = air ? -40 : 14;
-      this.hit(o, t, 3.5, true, knock); LB.audio.boom(1.5); LB.game.shake(0.6); LB.game.hitstop(0.1);
+      this.hit(o, t, 3.5 * (LB.sk && LB.sk('c3') ? 2 : 1), true, knock); LB.audio.boom(1.5); LB.game.shake(0.6); LB.game.hitstop(0.1);
       LB.game.popText(t.chestV(V()), 'PROJECTION !', '#ffd040', 1.2); LB.game.achieve('grab');
       o.setState('free'); return true;
     },
@@ -251,7 +251,7 @@
   // ---------- Attaques ultimes ----------
   P.castUltimate = function (f) {
     const U = LB.ULTS[f.F.id]; const seq = U.seq;
-    f.ultMode = true; f.boost = 3;
+    f.ultMode = true; f.boost = LB.sk && LB.sk('e6') ? 4 : 3;
     seq.forEach((id, k) => this.fx.push({ type: 'delay', t: 0, at: k * 0.95, owner: f, run: () => {
       if (!f.alive) return;
       if (f.state === 'power' || f.state === 'beamFire') { if (f.beam) LB.game.endBeam(f.beam); f.setState('free'); }

@@ -132,7 +132,7 @@
       const dir = V();
       if (this.target) this.target.chestV(dir).sub(tv).normalize(); else this.facing(dir);
       const dmg = this.stats.blast * this.dmgMult * K[4];
-      const shots = kind === 'spread' ? [-0.22, 0, 0.22] : [0];
+      const shots = kind === 'spread' ? [-0.22, 0, 0.22] : (this.isPlayer && LB.sk && LB.sk('e3') ? [-0.06, 0.06] : [0]);
       shots.forEach(a => {
         const d = dir.clone().applyAxisAngle(tv3.set(0, 1, 0), a);
         const b = this.game.spawnBlast(this, tv.clone(), d.multiplyScalar(K[1]), dmg, this.auraColor(), K[2], K[3]);
@@ -174,7 +174,7 @@
       if (!LB.powers.can(this, id)) return false;
       this.ki -= P.cost;
       if (this.isPlayer && this.F.unstable && Math.random() < 0.15) this.startRampage();
-      const cd = P.cd * (this.isPlayer ? 1 - this.mastery * 0.06 : 1.3);
+      const cd = P.cd * (this.isPlayer ? (1 - this.mastery * 0.06) * (LB.sk && LB.sk('e4') ? 0.85 : 1) : 1.3);
       this.powerCd[id] = cd;
       LB.powers.cast(this, id);
       return true;
@@ -212,7 +212,7 @@
       if (!this.isPlayer || !this.canAct()) return;
       const max = LB.save.forms;
       if (this.form < max) {
-        if (this.ki < this.maxKi * 0.3) { this.game.toast('Il faut 30% de ki pour l\'Éveil'); return; }
+        const need = LB.sk && LB.sk('b5') ? 0.15 : 0.3; if (this.ki < this.maxKi * need) { this.game.toast(`Il faut ${need * 100}% de ki pour l'Éveil`); return; }
         this.nextForm = direct ? max : this.form + 1;
         this.setState('transform'); this.game.startTransformCine(this, this.nextForm >= 7);
         LB.audio.transform();
@@ -233,7 +233,7 @@
       const G = this.game;
       this.chestV(tv);
       // esquive automatique (Argent, Chrono, Instinct)
-      const sense = this.isPlayer ? Math.max(this.F.sense || 0, this.instinctT > 0 ? 1 : 0) : 0;
+      const sense = this.isPlayer ? Math.max(this.F.sense || 0, this.instinctT > 0 ? 1 : 0, LB.sk && LB.sk('b3') ? 0.1 : 0) : 0;
       if (sense && o.kind !== 'beam' && Math.random() < sense && this.state !== 'hitstun' && this.state !== 'tumble') {
         const side = V().set(-(att.pos.z - this.pos.z), 0, att.pos.x - this.pos.x).normalize().multiplyScalar(Math.random() > 0.5 ? 1.6 : -1.6);
         this.pos.add(side); this.invuln = 0.2; G.popText(tv, 'ESQUIVE', '#e8f0ff'); LB.audio.vanish();
@@ -259,10 +259,10 @@
         const toAtt = V().subVectors(att.pos, this.pos).setY(0).normalize();
         this.facing(tv2);
         if (tv2.dot(toAtt) > -0.2) {
-          if (this.isPlayer && o.kind === 'melee' && G.time - this.guardStart < 0.24) { G.perfectGuard(this, att); return false; }
+          if (this.isPlayer && o.kind === 'melee' && G.time - this.guardStart < (LB.sk && LB.sk('c5') ? 0.42 : 0.24)) { G.perfectGuard(this, att); return false; }
           if (o.heavy && !this.isPlayer) { this.setState('hitstun'); this.stunT = 0.8; G.popText(tv, 'GARDE BRISÉE', '#ffd040'); }
           else {
-            dmg *= 0.15; this.vel.addScaledVector(toAtt, -4);
+            dmg *= (this.isPlayer && LB.sk && LB.sk('b2') ? 0.05 : 0.15); this.vel.addScaledVector(toAtt, -4);
             LB.fx.emit({ pos: tv.clone().addScaledVector(toAtt, 0.6), color: 0x9fd8ff, count: 8, speed: 6, size: [0.3, 0.6], life: [0.1, 0.2] });
             LB.audio.guard(); this.hp -= dmg; G.dmgNumber(tv, dmg, '#9fc8ff');
             if (this.hp <= 0) this.die(att);
@@ -322,9 +322,9 @@
         const drain = this.F.drain * (1 - this.mastery * 0.08);
         this.ki -= drain * dt;
         if (this.F.regen) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.F.regen * dt);
-        if (G.mode === 'battle') { LB.save.mastery[this.F.id] = (LB.save.mastery[this.F.id] || 0) + dt; }
+        if (G.mode === 'battle') { LB.save.mastery[this.F.id] = (LB.save.mastery[this.F.id] || 0) + dt * (LB.sk && LB.sk('b6') ? 2 : 1); }
         if (this.ki <= 0) { this.ki = 0; this.setForm(0); G.toast('Ki épuisé · retour à la forme de base'); }
-      } else if (this.state !== 'charge' && this.alive) this.ki = Math.min(this.maxKi, this.ki + (this.isPlayer ? 1.5 : 2.5) * dt);
+      } else if (this.state !== 'charge' && this.alive) this.ki = Math.min(this.maxKi, this.ki + (this.isPlayer ? (LB.sk && LB.sk('e1') ? 3.5 : 1.5) : 2.5) * dt);
       if (this.burnT > 0 && this.alive) { this.burnT -= dt; this.hp -= this.burnDps * dt; if (Math.random() < 0.4) LB.fx.emit({ pos: this.chestV(V()), color: 0xff5a20, count: 1, up: 4, size: [0.3, 0.6], life: [0.3, 0.5], spread: 0.5 }); if (this.hp <= 0) this.die(G.player); }
       if (!this.isPlayer && this.alive) this.ai(dt);
 
@@ -387,7 +387,7 @@
           break;
         }
         case 'beamCharge': {
-          damp = 10; this.beamPow = Math.min(1, this.st / 1.4);
+          damp = 10; this.beamPow = Math.min(1, this.st / (this.isPlayer && LB.sk && LB.sk('e2') ? 0.8 : 1.4));
           this.root.updateMatrixWorld(); this.rig.J.handR.getWorldPosition(tv);
           LB.fx.emit({ pos: tv, color: this.auraColor(), count: 2, speed: 2, size: [0.3, 0.6 + this.beamPow], life: [0.1, 0.2] });
           if (!this.isPlayer && this.st > this.aiBeamHold) this.beamRelease();

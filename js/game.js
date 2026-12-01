@@ -401,7 +401,7 @@
       if (this.enemies.every(e => !e.alive)) {
         if (this.timeStop) this.endTimeStop();
         if (this.cfg.endless) {
-          this.cfg.onWaveClear(this); this.slow(0.6, 0.35);
+          if (this.cfg.onWaveClear) this.cfg.onWaveClear(this); this.slow(0.6, 0.35);
           setTimeout(() => { if (this.mode === 'battle' && !this.battleOver) this.nextWave(); }, 1600);
         } else if (this.waveI < this.cfg.waves.length - 1) {
           this.slow(0.6, 0.35);
@@ -612,7 +612,7 @@
         t.hpShown += (t.hp - t.hpShown) * Math.min(1, rdt * 3);
         H.tHp.style.width = Math.max(0, t.hp / t.maxHp * 100) + '%'; H.tHpLag.style.width = Math.max(0, t.hpShown / t.maxHp * 100) + '%';
       } else H.tPanel.hidden = true;
-      H.btnTrans.classList.toggle('ready', LB.save.forms > p.form && p.ki >= p.maxKi * 0.3);
+      H.btnTrans.classList.toggle('ready', LB.save.forms > p.form && p.ki >= p.maxKi * (LB.sk && LB.sk('b5') ? 0.15 : 0.3));
       H.btnTrans.classList.toggle('locked', LB.save.forms === 0);
       H.btnSpecial.classList.toggle('dim', p.ki < 25);
       [[H.btnPow, H.powLbl, F.power], [H.btnTech, H.techLbl, F.tech]].forEach(([btn, lbl, id]) => {

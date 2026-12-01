@@ -130,6 +130,7 @@
         if (sc >= 30000) G.achieve('destroy');
         note = `Score : ${sc.toLocaleString('fr-FR')} points. ${note}`;
       } else if (cfg.mode === 'training') { xp = 0; title = 'ENTRAÎNEMENT'; }
+      else if (cfg.mode === 'cosmic') { const C = LB.COSMIC.find(c => c.id === cfg.cosmic); title = win ? 'DÉFI RÉUSSI' : 'DÉFI ÉCHOUÉ'; note = C.name + ' · ' + C.desc; if (!win) xp = Math.round(xp * 0.5); }
       else if (!win) xp = Math.round(xp * 0.5);
       if (cfg.mode === 'story' && win && cfg.chapter === 15) G.achieve('story');
       if (cfg.mode === 'story' && win && cfg.chapter === LB.CHAPTERS.length - 1) G.achieve('saga2');
@@ -147,6 +148,7 @@
         $('resCard').innerHTML = `
           <h2 class="${win ? 'win' : 'lose'}">${title}</h2>
           <div class="kv"><span>XP gagnée</span><span>+${fmt(xp)}</span></div>
+          ${G.eclatsGained ? `<div class="kv"><span>Éclats gagnés</span><span>+${G.eclatsGained} ✦</span></div>` : ''}
           <div class="kv"><span>Niveau</span><span>${s.level}${lv ? ` (+${lv})` : ''}</span></div>
           <div class="xpbar"><i style="width:${s.xp / LB.xpNeed(s.level) * 100}%"></i></div>
           <div class="kv"><span>Meilleur combo</span><span>${G.maxCombo} coups · note ${rank}</span></div>
