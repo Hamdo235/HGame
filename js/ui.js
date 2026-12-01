@@ -6,7 +6,7 @@
   const hex = (c) => '#' + new THREE.Color(c).getHexString();
 
   const UI = {
-    screens: ['title', 'chapters', 'freeSel', 'heroS', 'opts', 'dialog', 'results', 'pause'],
+    screens: ['title', 'chapters', 'freeSel', 'heroS', 'opts', 'dialog', 'results', 'pause', 'modesS'],
     show(id) {
       this.screens.forEach(s => { $(s).hidden = s !== id; });
       const inBattle = id === null || id === 'dialog' || id === 'pause';
@@ -30,7 +30,7 @@
       $('storyProg').textContent = s.chapter >= LB.CHAPTERS.length ? 'TERMINÉE' : `CHAP. ${s.chapter + 1}/${LB.CHAPTERS.length}`;
       $('survBest').textContent = s.survivalBest ? `RECORD : VAGUE ${s.survivalBest}` : '';
       $('ptsBadge').textContent = s.points ? `${s.points} POINT${s.points > 1 ? 'S' : ''} À DÉPENSER` : `NIV. ${s.level}`;
-      $('profName').textContent = `${s.name.toUpperCase()} · NIV. ${s.level}`;
+      $('profName').textContent = `${s.name.toUpperCase()} · NIV. ${s.level} · ${LB.repName().toUpperCase()}`;
       $('profBp').textContent = fmt(LB.basePower());
       this.show('title');
     },
@@ -39,6 +39,10 @@
     chapters() {
       const L = $('chapList'); L.innerHTML = '';
       LB.CHAPTERS.forEach((c, i) => {
+        if (i === 0 || (c.saga || 1) !== (LB.CHAPTERS[i - 1].saga || 1)) {
+          const h = document.createElement('div'); h.className = 'chap sagaHdr';
+          h.innerHTML = `<b>${(c.saga || 1) === 1 ? 'SAGA I · AU-DELÀ DE LA LIMITE' : 'SAGA II · L\'ANOMALIE'}</b>`; L.appendChild(h);
+        }
         const b = document.createElement('button'); b.className = 'chap' + (i < S().chapter ? ' done' : '');
         const locked = i > S().chapter;
         b.disabled = locked;
@@ -51,7 +55,7 @@
     },
     playChapter(i) {
       const c = LB.CHAPTERS[i];
-      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: 1 + i * 0.1, spar: c.spar, finale: c.finale, event: c.event, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
+      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: (c.saga === 2 ? 1 : 1 + i * 0.1), spar: c.spar, finale: c.finale || c.finale2, event: c.event, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
       this.launch(this.lastCfg, c.intro, c.tip);
     },
     launch(cfg, intro, tip) {
@@ -110,8 +114,26 @@
         title = 'FIN DE SURVIE'; const w = cfg.waveNum - (win ? 0 : 1);
         if (w > s.survivalBest) { s.survivalBest = w; note = 'Nouveau record !'; }
         note = `Vagues terminées : ${Math.max(0, w)}. ${note}`;
-      } else if (!win) xp = Math.round(xp * 0.5);
-      if (cfg.mode === 'story' && win && cfg.chapter === LB.CHAPTERS.length - 1) G.achieve('story');
+      } else if (cfg.mode === 'bossrush') {
+        title = win ? 'BOSS RUSH TERMINÉ' : 'BOSS RUSH'; const rounds = (cfg.round || 1) - (win ? 0 : 1);
+        if (win) { G.achieve('bossrush'); const tm = Math.round(G.battleTime); if (!s.records.bossrush || tm < s.records.bossrush) { s.records.bossrush = tm; note = 'Nouveau record de temps !'; } }
+        note = `Boss vaincus : ${win ? cfg.waves.length : rounds} / ${cfg.waves.length}. ${note}`;
+        if (!win) xp = Math.round(xp * 0.6);
+      } else if (cfg.mode === 'tournament') {
+        const rounds = (cfg.round || 1) - (win ? 0 : 1); title = win ? 'CHAMPION DIVIN' : 'TOURNOI DIVIN';
+        if (rounds > (s.records.tournament || 0)) { s.records.tournament = rounds; note = 'Nouveau record !'; }
+        if (win) { G.achieve('tournament'); s.points += 2; note += ' +2 points de stats.'; }
+        note = `Manches gagnées : ${rounds} / ${cfg.waves.length}. ${note}`;
+      } else if (cfg.mode === 'destruction') {
+        title = 'DESTRUCTION'; const sc = G.score || 0; xp = Math.round(sc / 20);
+        if (sc > (s.records.destruction || 0)) { s.records.destruction = sc; note = 'Nouveau record !'; }
+        if (sc >= 30000) G.achieve('destroy');
+        note = `Score : ${sc.toLocaleString('fr-FR')} points. ${note}`;
+      } else if (cfg.mode === 'training') { xp = 0; title = 'ENTRAÎNEMENT'; }
+      else if (!win) xp = Math.round(xp * 0.5);
+      if (cfg.mode === 'story' && win && cfg.chapter === 15) G.achieve('story');
+      if (cfg.mode === 'story' && win && cfg.chapter === LB.CHAPTERS.length - 1) G.achieve('saga2');
+      if (cfg.mode === 'story' && win) s.rep = (s.rep || 0) + 40;
       if (cfg.mode === 'survival') { const w = cfg.waveNum - (win ? 0 : 1); if (w >= 10) G.achieve('surv10'); if (w >= 25) G.achieve('surv25'); }
       const rank = (() => { let r = 'D'; [[0, 'D'], [5, 'C'], [10, 'B'], [20, 'A'], [35, 'S'], [60, 'SS'], [100, 'SSS']].forEach(([n, l]) => { if (G.maxCombo >= n) r = l; }); return r; })();
       const bonus = Math.round(xp * ({ D: 0, C: 0.05, B: 0.1, A: 0.2, S: 0.3, SS: 0.45, SSS: 0.6 })[rank]);
@@ -137,6 +159,7 @@
           <div class="row">
             ${nextOk ? '<button class="mbtn" id="rNext"><span>SUIVANT ▸</span></button>' : ''}
             ${!win || cfg.mode !== 'story' ? '<button class="mbtn" id="rRetry"><span>REJOUER</span></button>' : ''}
+            ${cfg.mode !== 'story' && cfg.mode !== 'survival' && cfg.mode !== 'free' ? '<button class="mbtn" id="rModes"><span>MODES</span></button>' : ''}
             ${s.points ? '<button class="mbtn" id="rHero"><span>HÉROS</span></button>' : ''}
             <button class="mbtn" id="rMenu"><span>MENU</span></button>
           </div>`;
@@ -144,8 +167,9 @@
         G.mode = 'results'; this.show('results');
         const on = (id, f) => { const b = $(id); if (b) b.onclick = () => { LB.audio.ui(); f(); }; };
         on('rNext', () => this.playChapter(cfg.chapter + 1));
-        on('rRetry', () => { if (cfg.mode === 'survival') this.survival(); else this.launch(this.lastCfg); });
+        on('rRetry', () => { if (cfg.mode === 'survival') this.survival(); else if (cfg.mode === 'tournament') this.tournament(); else this.launch(this.lastCfg); });
         on('rHero', () => this.hero());
+        on('rModes', () => this.modes());
         on('rMenu', () => this.title());
       };
       if (cfg.mode === 'story' && win && LB.CHAPTERS[cfg.chapter].outro) { G.mode = 'battle'; this.dialog(LB.CHAPTERS[cfg.chapter].outro, after); }
@@ -159,10 +183,14 @@
         if (n % 5 === 0) { const b = ['skarn', 'lyss', 'drekk', 'vorath', 'echo', 'nyx', 'aeon', 'zero'][Math.floor(n / 5 - 1) % 8]; return [b]; }
         return Array.from({ length: k }, () => (n > 12 && Math.random() < 0.4 ? 'sentinel' : n > 3 && Math.random() < 0.3 + n * 0.03 ? 'elite' : 'soldier'));
       };
-      const arenas = ['canyon', 'city', 'planet', 'temple', 'void'];
+      const arenas = ['canyon', 'city', 'planet', 'temple', 'void', ...(S().chapter >= 17 ? ['chaos'] : []), ...(S().chapter >= 19 ? ['gods'] : []), ...(S().chapter >= 21 ? ['time'] : []), ...(S().chapter >= 23 ? ['forbidden', 'origin'] : [])];
       const cfg = { mode: 'survival', arena: arenas[Math.floor(Math.random() * arenas.length)], waves: [gen(1)], waveNum: 1, tokens: 2, scale: 1, endless: true };
+      const MODS = [['Ennemis enragés (+40% dégâts, XP ×1,5)', c => { c.enemyAtk = 1.4; c.xpMult = 1.5; }], ['Ennemis rapides', c => { c.enemySpeed = 1.35; }], ['Tempête', () => LB.world.setWeather('storm')],
+        ['Brume épaisse', () => LB.world.setWeather('fog')], ['Double XP', c => { c.xpMult = 2; }], ['Vampire : chaque ennemi vaincu te soigne', c => { c.vampire = true; }]];
       cfg.onWaveClear = (G) => {
         cfg.waveNum++; cfg.scale = 1 + (cfg.waveNum - 1) * 0.15; cfg.waves.push(gen(cfg.waveNum));
+        if (cfg.waveNum % 5 === 1) { Object.assign(cfg, { enemyAtk: 1, enemySpeed: 1, xpMult: 1, vampire: false }); LB.world.setWeather(LB.ARENAS[cfg.arena].weather || null); const m = MODS[Math.floor(Math.random() * MODS.length)]; m[1](cfg); setTimeout(() => G.showBanner('MODIFICATEUR : ' + m[0], 'power'), 1700); }
+        if (cfg.waveNum % 10 === 1 && cfg.waveNum > 1) { LB.save.points += 1; G.toast('Récompense : +1 point de stats'); }
         const p = G.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25); p.ki = Math.min(p.maxKi, p.ki + 30);
         G.popText(p.chestV(new THREE.Vector3()), '+25% VIE', '#7aff9a');
       };
@@ -284,6 +312,35 @@
       if (q && LB.game) LB.game.setQuality(s.quality);
     },
 
+    modes() {
+      const s = S(), R = s.records || {}, B = $('modesBody');
+      const bosses = ['skarn', 'lyss', 'drekk', 'vorath', 'vorathX', 'echo', 'nyx', 'aeon', 'zero', 'mordrak', 'ishra', 'veyl2', 'horlos', 'fracture', 'nihil'].filter(t => s.beaten.includes(t));
+      const fmtT = (t) => t ? `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}` : '—';
+      const cards = [
+        ['bossrush', 'BOSS RUSH', `Enchaîne les ${bosses.length} boss que tu as vaincus. +25% de vie entre chaque.`, `RECORD<br>${fmtT(R.bossrush)}`, bosses.length >= 3, '#ff3d4f'],
+        ['tournament', 'TOURNOI DIVIN', '8 manches de plus en plus dures. Gagne pour +2 points de stats.', `RECORD<br>${R.tournament || 0} / 8`, s.chapter >= 3, '#ffcf4a'],
+        ['training', 'ENTRAÎNEMENT', 'Mannequin passif, ki infini, techniques sans recharge, compteur de dégâts.', '', true, '#6fdcff'],
+        ['trainingBoss', 'ENTRAÎNEMENT · BOSS', 'Affronte un boss avec la PUISSANCE ILLIMITÉE : ki, ultime et techniques sans limite.', '', bosses.length > 0, '#9fb0ff'],
+        ['destruction', 'MODE DESTRUCTION', '60 secondes pour tout raser. Plus c\'est gros, plus ça rapporte.', `RECORD<br>${(R.destruction || 0).toLocaleString('fr-FR')}`, true, '#ff8a2a'],
+      ];
+      B.innerHTML = cards.map(([id, n, d, rec, ok, c]) => `<button class="modeCard" data-m="${id}" ${ok ? '' : 'disabled'} style="--c:${c}"><b>${n}</b><small>${ok ? d : 'Progresse dans l\'Histoire pour débloquer ce mode.'}</small><span class="rec">${rec}</span></button>`).join('');
+      B.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+        LB.audio.ui(); const m = b.dataset.m;
+        if (m === 'bossrush') { this.lastCfg = { mode: 'bossrush', arena: 'void', waves: bosses.map(t => [t]), tokens: 2, scale: 1, boss: true, healBetween: 0.25 }; this.launch(this.lastCfg, null, 'Boss Rush : tiens jusqu\'au bout !'); }
+        else if (m === 'tournament') this.tournament();
+        else if (m === 'training') { this.lastCfg = { mode: 'training', training: true, passive: true, unlimited: true, arena: 'temple', waves: [['soldier']], tokens: 1, scale: 1 }; this.launch(this.lastCfg, null, 'Entraînement : teste tout librement. PAUSE ▸ QUITTER pour sortir.'); }
+        else if (m === 'trainingBoss') { const t = bosses[bosses.length - 1]; this.lastCfg = { mode: 'training', training: true, unlimited: true, arena: 'origin', waves: [[t]], tokens: 2, scale: 1, boss: true }; this.launch(this.lastCfg, null, 'Puissance illimitée : défoule-toi !'); }
+        else if (m === 'destruction') { this.lastCfg = { mode: 'destruction', destruction: true, unlimited: true, arena: 'city', waves: [], tokens: 0, time: 60 }; this.launch(this.lastCfg, null, 'Détruis un maximum de bâtiments en 60 secondes !'); }
+      });
+      this.show('modesS');
+    },
+    tournament() {
+      const s = S(); const pool = ['soldier', 'elite', 'sentinel', ...s.beaten.filter(t => t !== 'oru' && t !== 'veyl1')];
+      const ar = ['canyon', 'city', 'temple', 'planet', 'void'];
+      const waves = []; for (let k = 0; k < 8; k++) { const sub = pool.slice(Math.floor(k / 8 * pool.length * 0.6), Math.max(2, Math.ceil((k + 1) / 8 * pool.length))); waves.push([sub[Math.floor(Math.random() * sub.length)]]); }
+      this.lastCfg = { mode: 'tournament', arena: ar[Math.floor(Math.random() * ar.length)], waves, tokens: 2, scale: 1 + s.level * 0.04, boss: true, healBetween: 0.5, round: 1 };
+      this.launch(this.lastCfg, null, 'Tournoi Divin : 8 manches. +50% de vie entre chaque.');
+    },
     // Roue des techniques : toutes les techniques des formes débloquées jusqu'à la forme actuelle
     wheel() {
       const G = LB.game, p = G.player; if (!p || !p.alive || G.mode !== 'battle') return;
@@ -325,6 +382,7 @@
     $('bFree').onclick = () => { LB.audio.ui(); UI.free(); };
     $('bHero').onclick = () => { LB.audio.ui(); UI.hero('stats'); };
     $('bOpts').onclick = () => { LB.audio.ui(); UI.opts(); };
+    $('bModes').onclick = () => { LB.audio.ui(); UI.modes(); };
     $('pauseBtn').onclick = () => UI.pause();
     $('pResume').onclick = () => { LB.game.mode = 'battle'; UI.show(null); };
     $('pRetry').onclick = () => { UI.launch(UI.lastCfg); };

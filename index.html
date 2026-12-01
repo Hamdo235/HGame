@@ -69,7 +69,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .banner.form { color: #fff; font-size: clamp(32px, 8vh, 70px); text-shadow: 0 4px 0 #000, 0 0 40px rgba(255,255,255,0.7); }
 #toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 18px); transform: translate(-50%, 20px); padding: 6px 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; font-size: 15px; opacity: 0; transition: .25s; white-space: nowrap; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#tip { position: absolute; left: 50%; bottom: calc(var(--sb) + 64px); max-width: min(46vw, 520px); transform: translateX(-50%); max-width: min(80vw, 640px); text-align: center; padding: 6px 14px; background: var(--panel); border-left: 3px solid var(--gold); font-weight: 600; font-size: 14px; transition: opacity .5s; }
+#tip { position: absolute; left: 50%; top: calc(var(--st) + 82px); max-width: min(46vw, 520px); font-size: 13px !important; transform: translateX(-50%); max-width: min(80vw, 640px); text-align: center; padding: 6px 14px; background: var(--panel); border-left: 3px solid var(--gold); font-weight: 600; font-size: 14px; transition: opacity .5s; }
 #dmgLayer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1; white-space: nowrap; display: none;
   -webkit-text-stroke: 1.5px #000; text-shadow: 0 3px 0 #000; will-change: transform; }
@@ -157,7 +157,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .chap .st { font-family: var(--display); font-size: 16px; letter-spacing: 0.1em; color: var(--gold); }
 .chap:disabled { opacity: 0.35; cursor: default; }
 .chap.done .n { color: var(--gold); }
-#chapters, #freeSel, #heroS, #opts { flex-direction: column; }
+#chapters, #freeSel, #heroS, #opts, #modesS { flex-direction: column; }
 .twoCol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
 
 #heroS { align-items: flex-end; }
@@ -282,6 +282,43 @@ body.timestop #flash { background: #fff; }
 .wt .cd { position: absolute; right: 8px; top: 6px; font-family: var(--display); font-size: 18px; color: var(--gold); }
 .wt.off { opacity: 0.4; }
 .wt.cur { box-shadow: inset 0 0 0 1px var(--c, #fff); }
+
+/* ---------- 2.0 : ultime, poursuite, cartes, modes ---------- */
+.cbtn.ult { --s: 62px; right: calc(var(--sr) + 12px + 186px * var(--bs)); bottom: calc(var(--sb) + 14px + 206px * var(--bs)); font-size: calc(62px * var(--bs) * 0.2); border-color: var(--c, #fff); }
+.cbtn.ult .lim { position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--c, #fff) var(--lim, 0deg), rgba(255,255,255,0.08) 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%); pointer-events: none; }
+.cbtn.ult span:last-child { position: relative; }
+.cbtn.ult:not(.full) { opacity: 0.6; }
+.cbtn.ult.full { box-shadow: 0 0 22px var(--c, #fff), 0 0 6px #fff; animation: pulse .45s infinite alternate; }
+.lefty .cbtn.ult { right: auto; left: calc(var(--sl) + 12px + 186px * var(--bs)); }
+#chaseLbl { position: absolute; right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 112px); font-family: var(--display); font-size: 22px; letter-spacing: 0.08em; color: #7fe0ff; text-shadow: 0 2px 0 #000, 0 0 12px #3aa8ff; opacity: 0; transform: scale(0.6); transition: opacity .1s, transform .15s; pointer-events: none; }
+#chaseLbl.on { opacity: 1; transform: scale(1); animation: pulse .2s infinite alternate; }
+.lefty #chaseLbl { right: auto; left: calc(var(--sl) + 10px); }
+#tPips { display: flex; justify-content: flex-end; gap: 4px; margin-top: 3px; }
+#tPips i { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid rgba(255,255,255,0.6); background: transparent; }
+#tPips i.on { background: var(--danger); border-color: #fff; }
+#say { position: absolute; left: 50%; bottom: calc(var(--sb) + 104px); transform: translate(-50%, 10px); max-width: min(60vw, 560px); padding: 6px 14px; background: rgba(7,8,14,0.78); border-left: 3px solid var(--ember); font-weight: 700; font-size: 16px; opacity: 0; transition: .25s; text-align: center; }
+#say.show { opacity: 1; transform: translate(-50%, 0); }
+#say b { font-family: var(--display); font-size: 20px; letter-spacing: 0.06em; margin-right: 6px; }
+#dps { position: absolute; left: var(--sl); top: calc(var(--st) + 96px); font-family: var(--display); font-size: 20px; color: var(--gold); text-shadow: 0 2px 0 #000; }
+.card2 { position: absolute; left: 0; right: 0; top: 56%; text-align: center; opacity: 0; pointer-events: none; }
+.card2 small { display: block; font-weight: 700; font-size: 14px; letter-spacing: 0.4em; color: var(--muted); }
+.card2 b { display: block; font-family: var(--display); font-size: clamp(48px, 13vh, 120px); line-height: 0.9; letter-spacing: 0.04em; color: #fff; text-shadow: 0 4px 0 #000, 0 0 40px var(--nc, #fff); transform: skewX(-10deg); }
+.card2.show { animation: card 2.6s forwards; }
+#ultCard.show { animation: card 1.4s forwards; }
+#ultCard { top: 60%; }
+@keyframes card { 0% { opacity: 0; transform: translateX(-40px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(40px); } }
+#bpCard { position: absolute; right: calc(var(--sr) + 10px); top: 40%; text-align: right; opacity: 0; pointer-events: none; font-family: var(--display); text-shadow: 0 3px 0 #000; }
+#bpCard small { display: block; font-size: 16px; letter-spacing: 0.3em; color: var(--muted); }
+#bpCard b { font-size: clamp(40px, 10vh, 84px); color: var(--gold); line-height: 0.9; font-variant-numeric: tabular-nums; }
+#bpCard.show { animation: card 2.4s forwards; }
+body.glitch #c { filter: invert(1) hue-rotate(90deg); }
+.chap.sagaHdr { grid-template-columns: 1fr; background: none; border: 0; border-bottom: 2px solid var(--gold); padding: 8px 4px 2px; }
+.chap.sagaHdr b { color: var(--gold); font-size: 26px; }
+.modeCard { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: left; background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--ember)); padding: 8px 12px; }
+.modeCard b { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: 0.05em; line-height: 1; }
+.modeCard small { grid-column: 1; color: var(--muted); font-size: 13px; font-weight: 600; }
+.modeCard .rec { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-family: var(--display); color: var(--gold); font-size: 18px; text-align: right; }
+.modeCard:disabled { opacity: 0.35; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -300,7 +337,7 @@ body.timestop #flash { background: #fff; }
     <div class="bpRow"><small>PUISSANCE</small><span id="pBp">0</span></div>
   </div>
   <div id="tPanel" hidden data-btn="target">
-    <div class="nameRow"><span id="tName"></span></div>
+    <div class="nameRow"><span id="tName"></span></div><div id="tPips"></div>
     <div class="bar"><i class="lag" id="tHpLag"></i><i class="hp" id="tHp"></i></div>
   </div>
   <div id="waveLbl"></div>
@@ -311,6 +348,11 @@ body.timestop #flash { background: #fff; }
   <div id="toast"></div>
   <div id="combo"><b id="comboN">0</b><span>COUPS</span><i id="comboR" data-r="D">D</i><em></em></div>
   <div id="achPop"></div>
+  <div id="say"></div>
+  <div id="dps" hidden></div>
+  <div id="nameCard" class="card2"><small></small><b></b></div>
+  <div id="ultCard" class="card2"><small></small><b></b></div>
+  <div id="bpCard"><small></small><b></b></div>
 </div>
 
 <div id="controls" hidden>
@@ -325,6 +367,8 @@ body.timestop #flash { background: #fff; }
   <button class="cbtn power" data-btn="power"><span class="ring"></span><span id="powLbl">KIAI</span></button>
   <button class="cbtn power tech" data-btn="tech"><span class="ring"></span><span id="techLbl">RAFALE</span></button>
   <button class="cbtn trans" data-btn="trans">ÉVEIL</button>
+  <button class="cbtn ult" data-btn="ult"><span class="lim"></span><span>ULTIME</span></button>
+  <div id="chaseLbl">POURSUITE !</div>
   <button class="cbtn up" data-btn="up" aria-label="Monter">▲</button>
   <button class="cbtn down2" data-btn="down" aria-label="Descendre">▼</button>
 </div>
@@ -337,6 +381,7 @@ body.timestop #flash { background: #fff; }
     <button class="mbtn" id="bStory"><span>HISTOIRE</span><small id="storyProg"></small></button>
     <button class="mbtn" id="bSurv"><span>SURVIE</span><small id="survBest"></small></button>
     <button class="mbtn" id="bFree"><span>COMBAT LIBRE</span><small></small></button>
+    <button class="mbtn" id="bModes"><span>MODES</span><small>BOSS RUSH · TOURNOI…</small></button>
     <button class="mbtn sec" id="bHero"><span>HÉROS</span><small id="ptsBadge"></small></button>
     <button class="mbtn sec" id="bOpts"><span>OPTIONS</span><small></small></button>
   </div>
@@ -364,6 +409,11 @@ body.timestop #flash { background: #fff; }
   </div>
 </section>
 
+<section id="modesS" class="screen scrimFull" hidden>
+  <div class="hdr"><button class="back" data-back aria-label="Retour">←</button><h2>Modes</h2></div>
+  <div class="list" id="modesBody"></div>
+</section>
+
 <section id="opts" class="screen scrimFull" hidden>
   <div class="hdr"><button class="back" data-back aria-label="Retour">←</button><h2>Options</h2></div>
   <div class="list" id="optBody"></div>
@@ -378,7 +428,7 @@ body.timestop #flash { background: #fff; }
 <section id="pause" class="screen scrimFull" hidden>
   <div class="card panel">
     <h2>PAUSE</h2>
-    <p class="small">J/K/L : frappe/ki/garde · I : dash · U : charge · O : rayon · P : pouvoir · T : éveil (maintenir = forme max) · Espace/Maj : monter/descendre · Tab : cible</p>
+    <p class="small">R : ultime · L+J : projection · J après une projection : poursuite · J/K/L : frappe/ki/garde · I : dash · U : charge · O : rayon · P : pouvoir · T : éveil (maintenir = forme max) · Espace/Maj : monter/descendre · Tab : cible</p>
     <div class="row"><button class="mbtn" id="pResume"><span>REPRENDRE</span></button><button class="mbtn" id="pRetry"><span>RECOMMENCER</span></button><button class="mbtn" id="pQuit"><span>QUITTER</span></button></div>
   </div>
 </section>
@@ -392,14 +442,19 @@ body.timestop #flash { background: #fff; }
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>window.THREE || document.write('<script src="vendor/three.min.js"><\/script>');</script>
 <script src="js/data.js"></script>
+<script src="js/saga2.js"></script>
 <script src="js/character.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/world.js"></script>
+<script src="js/world2.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/fighter.js"></script>
 <script src="js/powers.js"></script>
+<script src="js/combat2.js"></script>
+<script src="js/powers2.js"></script>
 <script src="js/input.js"></script>
 <script src="js/game.js"></script>
+<script src="js/game2.js"></script>
 <script src="js/ui.js"></script>
 
 </body>

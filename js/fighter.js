@@ -49,7 +49,7 @@
 
     get F() { return this.isPlayer ? LB.FORMS[this.form] : null; }
     get mastery() { return this.isPlayer ? LB.masteryLevel(this.F.id) : 0; }
-    get dmgMult() { return this.isPlayer ? this.F.dmg * (1 + this.mastery * 0.05) : this.mult; }
+    get dmgMult() { return this.isPlayer ? this.F.dmg * (1 + this.mastery * 0.05) * (this.F.rage ? 2 - Math.max(0, this.hp / this.maxHp) : 1) * (this.rampageT > 0 ? 1.5 : 1) : this.mult; }
     get spdMult() { return this.isPlayer ? this.F.spd : 1 + (this.mult - 1) * 0.3; }
     get defMult() { return this.isPlayer ? this.F.def : 1 + (this.mult - 1) * 0.5; }
     get god() { return this.isPlayer && !!this.F.godwalk; }
@@ -77,19 +77,27 @@
         this.scale = this.baseScale * (F.size || 1); this.root.scale.setScalar(this.scale);
         if (r.J.rings) r.J.rings.visible = !!F.rings;
         if (r.J.pHalo) r.J.pHalo.visible = !!F.halo;
+        if (r.J.pHorns) r.J.pHorns.visible = !!F.horns;
+        if (r.J.pWings) r.J.pWings.visible = !!F.lightWings;
+        if (r.J.orbs) r.J.orbs.visible = !!F.orbs;
+        r.M.skin.emissive.set(F.markings ? 0x1a6a5a : F.horns ? 0x2a0000 : 0x000000);
       } else this.formFlare = this.mult > 1 ? 0.7 : 0;
     }
 
     // ---------- Actions ----------
     tryAttack() {
       if (this.state === 'clash') { this.game.clashPush(this); return; }
+      if (this.isPlayer && this.game.canChase(this)) { this.doChase(); return; }
       if (this.god) { this.divineStrike(); return; }
       if (this.state === 'attack') { this.queued = true; return; }
       if (!this.canAct()) return;
       const t = this.target;
       if (t && t.alive) {
         const d = this.distTo(t);
-        if (d > 2.6 * Math.max(1, t.scale * 0.8) && d < 50) { this.setState('rush'); LB.audio.whoosh(); return; }
+        if (d > 2.6 * Math.max(1, t.scale * 0.8) && d < 50) {
+          if (this.isPlayer && this.F.blinkMove) { this.blinkTo(t); this.startCombo(0); return; }
+          this.setState('rush'); LB.audio.whoosh(); return;
+        }
       }
       this.startCombo(0);
     }
@@ -114,7 +122,8 @@
       if (!this.canAct() || this.blastCd > 0 || this.ki < 4) return;
       const kind = this.isPlayer ? this.F.blastKind : 'normal';
       const K = { normal: [0.15, 64, 0.42, 1.2, 1], fire: [0.16, 60, 0.5, 1.6, 1.15], bolt: [0.12, 115, 0.3, 1.2, 1.1], void: [0.17, 50, 0.55, 1.8, 1.3],
-        heavy: [0.28, 46, 0.85, 3, 2.4], spread: [0.2, 66, 0.4, 1.4, 1], laser: [0.13, 140, 0.28, 1.4, 1.4], rapid: [0.065, 90, 0.3, 1, 0.6], delay: [0.14, 95, 0.45, 2, 1.6], flick: [0.45, 40, 0.25, 3.5, 3] }[kind];
+        heavy: [0.28, 46, 0.85, 3, 2.4], spread: [0.2, 66, 0.4, 1.4, 1], laser: [0.13, 140, 0.28, 1.4, 1.4], rapid: [0.065, 90, 0.3, 1, 0.6], delay: [0.14, 95, 0.45, 2, 1.6], flick: [0.45, 40, 0.25, 3.5, 3],
+        hell: [0.15, 70, 0.5, 1.8, 1.3], spear: [0.11, 150, 0.3, 1.4, 1.5], chaos: [0.13, 80, 0.45, 2.2, 1.5], rock: [0.25, 55, 0.8, 3, 2.5], prism: [0.1, 100, 0.45, 2, 1.8] }[kind];
       this.ki -= this.god ? 0 : (kind === 'rapid' ? 2 : 4); this.blastCd = this.isPlayer ? K[0] / (this.hasteT > 0 ? 1.8 : 1) : 0.28;
       this.setState('blast'); this.blastHand ^= 1;
       const hand = this.blastHand ? this.rig.J.handL : this.rig.J.handR;
@@ -127,7 +136,9 @@
       shots.forEach(a => {
         const d = dir.clone().applyAxisAngle(tv3.set(0, 1, 0), a);
         const b = this.game.spawnBlast(this, tv.clone(), d.multiplyScalar(K[1]), dmg, this.auraColor(), K[2], K[3]);
-        b.kind = kind;
+        b.kind = kind === 'prism' ? ['fire', 'bolt', 'void', 'chaos'][Math.floor(Math.random() * 4)] : kind;
+        if (kind === 'prism') { b.color = [0xff4a24, 0x3aa8ff, 0x8a2cff, 0xffe070][Math.floor(Math.random() * 4)]; b.mesh.userData.glow.material.color.set(b.color); }
+        if (kind === 'spear') { b.pierce = true; b.mesh.scale.set(K[2], K[2], K[2] * 5); b.mesh.lookAt(b.pos.clone().add(b.vel)); }
         if (kind === 'delay') { b.delay = 0.35; b.speed = K[1]; }
         if (kind === 'laser') { b.pierce = true; b.mesh.scale.set(K[2], K[2], K[2] * 4); b.mesh.lookAt(b.pos.clone().add(b.vel)); }
         if (kind === 'void') b.homing = 4;
@@ -159,8 +170,10 @@
       const P = LB.POWERS[id];
       if ((this.powerCd[id] || 0) > 0) { if (this.isPlayer) this.game.toast(`${P.name} : encore ${Math.ceil(this.powerCd[id])} s`); return false; }
       if (this.ki < P.cost) { if (this.isPlayer) this.game.toast(`${P.name} : il faut ${P.cost} de ki`); return false; }
+      if (this.sealT > 0 && !(this.isPlayer && this.F.primal)) { if (this.isPlayer) this.game.toast('Techniques scellées !'); return false; }
       if (!LB.powers.can(this, id)) return false;
       this.ki -= P.cost;
+      if (this.isPlayer && this.F.unstable && Math.random() < 0.15) this.startRampage();
       const cd = P.cd * (this.isPlayer ? 1 - this.mastery * 0.06 : 1.3);
       this.powerCd[id] = cd;
       LB.powers.cast(this, id);
@@ -232,8 +245,9 @@
       }
       let dmg = o.dmg * (0.9 + Math.random() * 0.2) / this.defMult;
       if (this.isPlayer) dmg *= [0.65, 1, 1.4][LB.save.settings.diff];
-      // forme divine : les attaques rebondissent
-      if (this.god) {
+      if (this.preReceive(att, o, tv) === false) return false;
+      // forme divine : les attaques rebondissent (sauf face aux êtres qui ignorent la loi divine)
+      if (this.god && !(att.def && att.def.pierce)) {
         dmg *= o.kind === 'beam' ? 0.15 : 0.05;
         this.hp = Math.max(1, this.hp - dmg); G.dmgNumber(tv, dmg, '#bfe8ff');
         LB.fx.ring(tv.clone(), 0xffffff, 0.4, 2.5, 0.25); LB.audio.guard();
@@ -269,10 +283,13 @@
       G.hitstop((o.heavy ? 0.09 : 0.035) * (1 + L * 1.2)); G.shake((o.heavy ? 0.4 : 0.1) * (1 + L * 1.6));
       if (overkill) { G.popText(tv.clone().add(V().set(0, 0.8, 0)), 'K.O. !', '#ff5a3a', 1.4); LB.fx.explode(tv.clone(), att.auraColor(), 2 + L * 4); G.hitstop(0.08); }
       if (att.isPlayer) G.onHitDealt(att, this, dmg, o);
-      if (this.isPlayer) G.onPlayerHit(this);
+      if (this.isPlayer) { G.onPlayerHit(this); this.limit = Math.min(100, (this.limit || 0) + 3); }
       if (this.hp <= 0) { this.die(att, o); return true; }
       // super-armure (Titan) : les petits coups n'interrompent pas
       if (this.isPlayer && this.F.armor && !o.heavy) return true;
+      if (!this.isPlayer && this.def.heavyArmor && !o.heavy && Math.random() < 0.7) { G.onDamage(this, att); return true; }
+      if (this.isPlayer && o.heavy && att.def && !att.isPlayer) this.game.chase = null;
+      if (att.isPlayer && o.heavy && !this.def.minion) G.openChase(this);
       if (this.state === 'charge' || this.state === 'beamCharge' || this.state === 'guard') this.setState('free');
       if (this.state === 'beamFire' && this.beam) this.beam.dur = 0;
       if (this.state === 'power' && !this.powerArmor) { this.setState('free'); LB.powers.interrupt(this); }
@@ -300,6 +317,7 @@
       this.invuln = Math.max(0, this.invuln - dt); this.blastCd -= dt; this.dashCd -= dt; this.strikeCd -= dt; this.instinctT -= dt; this.hasteT = (this.hasteT || 0) - dt;
       if (this.hasteT > 0 && Math.random() < 0.5) LB.fx.emit({ pos: this.chestV(V()), color: 0xffd040, count: 1, size: [0.6, 1.2], life: [0.15, 0.3] });
       for (const k in this.powerCd) this.powerCd[k] -= dt;
+      this.tick2(dt);
       if (this.isPlayer && this.form > 0 && this.state !== 'transform') {
         const drain = this.F.drain * (1 - this.mastery * 0.08);
         this.ki -= drain * dt;
@@ -444,7 +462,8 @@
       const dir = V().subVectors(tv, tv2).normalize();
       const dmg = this.stats.melee * this.dmgMult * (last ? 2.2 : 1);
       let knock;
-      if (last) { knock = dir.clone().multiplyScalar(34); knock.y = (t.pos.y - LB.world.groundY(t.pos.x, t.pos.z) > 3 && this.isPlayer && this.comboSeq % 2) ? -30 : 9; this.comboSeq = (this.comboSeq || 0) + 1; }
+      if (last && this.forceSmash) { knock = dir.clone().multiplyScalar(6); knock.y = -45; this.forceSmash = false; }
+      else if (last) { knock = dir.clone().multiplyScalar(34); knock.y = (t.pos.y - LB.world.groundY(t.pos.x, t.pos.z) > 3 && this.isPlayer && this.comboSeq % 2) ? -30 : 9; this.comboSeq = (this.comboSeq || 0) + 1; }
       else knock = dir.clone().multiplyScalar(3);
       const ok = t.receive(this, { dmg, kind: 'melee', heavy: last, knock, stun: 0.36 });
       if (ok && last && this.isPlayer && this.F.finisher !== 'upper') LB.powers.finisher(this, t, this.F.finisher);

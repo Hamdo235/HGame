@@ -170,8 +170,10 @@
               break;
             }
             if (b.pierce) { b.hitSet = b.hitSet || new Set(); if (b.hitSet.has(f)) continue; b.hitSet.add(f); }
-            const ok = f.receive(b.owner, { dmg: b.dmg, kind: 'blast', knock: b.vel.clone().normalize().multiplyScalar(b.kind === 'heavy' ? 14 : 5), stun: b.kind === 'bolt' ? 0.45 : 0.22 });
-            if (ok && b.kind === 'fire') { f.burnT = 2; f.burnDps = b.dmg * 0.4; }
+            const ok = f.receive(b.owner, { dmg: b.dmg, kind: 'blast', knock: b.vel.clone().normalize().multiplyScalar(b.kind === 'heavy' || b.kind === 'rock' ? 14 : 5), stun: b.kind === 'bolt' ? 0.45 : 0.22 });
+            if (ok && (b.kind === 'fire' || b.kind === 'hell')) { f.burnT = 2; f.burnDps = b.dmg * 0.4; }
+            if (ok && b.kind === 'hell' && b.owner.isPlayer) b.owner.hp = Math.min(b.owner.maxHp, b.owner.hp + b.dmg * 0.1);
+            if (ok && b.kind === 'chaos') this.fighters.forEach(o => { if (o !== f && o.alive && o.team === f.team && o.pos.distanceTo(f.pos) < 6) o.receive(b.owner, { dmg: b.dmg * 0.5, kind: 'blast', stun: 0.3 }); });
             if (ok && b.kind === 'void') f.vel.add(tv2.subVectors(b.owner.pos, f.pos).normalize().multiplyScalar(6));
             if (ok && b.kind === 'bolt') { // rebondit sur l'ennemi le plus proche
               const n = this.fighters.find(o => o.alive && o !== f && o.team === f.team && o.distTo(f) < 14);
@@ -239,7 +241,7 @@
               }
               b.hit.add(f);
               const knock = b.dir.clone().multiplyScalar(30); knock.y += 6;
-              if (f.receive(o, { dmg: b.dmg, kind: 'beam', heavy: true, knock })) { LB.fx.explode(tv3, b.color, 3 + b.pow * 2); LB.audio.boom(2); this.shake(0.6); }
+              if (f.receive(o, { dmg: b.dmg, kind: 'beam', heavy: true, knock, shieldBreak: o.isPlayer })) { LB.fx.explode(tv3, b.color, 3 + b.pow * 2); LB.audio.boom(2); this.shake(0.6); }
             }
           }
           for (const c of this.beams) {
@@ -248,7 +250,7 @@
             const ha = V().copy(org).addScaledVector(b.dir, Math.min(b.len, D)), hb = V().copy(oc).addScaledVector(c.dir, Math.min(c.len, D));
             if (b.dir.dot(c.dir) < -0.75 && (b.len + c.len >= D * 0.92 || ha.distanceTo(hb) < (b.w + c.w) * 2.5 + 3)) this.startClash(b, c);
           }
-          W.blast(V().copy(org).addScaledVector(b.dir, b.len), 3 + b.w * 2, 25 * dt * 10);
+          W.blast(V().copy(org).addScaledVector(b.dir, b.len), 3 + b.w * 2, Math.max(250 * dt, b.dmg * dt * 0.6));
           if (b.t > b.dur || !o.alive || o.state === 'hitstun' || o.state === 'tumble') this.endBeam(b);
         }
         if (!b.dead) {
@@ -256,6 +258,7 @@
           b.mesh.quaternion.setFromUnitVectors(tv.set(0, 0, 1), b.dir);
           const fade = b.clash ? 1 : Math.min(1, (b.dur - b.t) * 5);
           b.mesh.setBeam(b.len, b.w * Math.max(0.2, fade), this.time);
+          if (b.prism) { b.mesh.userData.outer.material.color.setHSL((this.time * 0.8) % 1, 0.9, 0.6); b.mesh.userData.outer2.material.color.setHSL((this.time * 0.8 + 0.3) % 1, 0.9, 0.6); }
           const h = V().copy(org).addScaledVector(b.dir, b.len);
           LB.fx.emit({ pos: h, color: b.color, count: 3, speed: 9, size: [0.5, 1.4], life: [0.1, 0.3], drag: 4 });
         } else this.beams.splice(i, 1);
@@ -359,6 +362,7 @@
     onPowerUsed(id) { /* réservé aux stats */ }
     onFormChange(p) {
       if (LB.save.forms >= 9) this.achieve('allforms');
+      if (LB.save.forms >= 14) this.achieve('forms15');
       if (LB.FORMS.some(F => LB.masteryLevel(F.id) >= 5)) this.achieve('master');
     }
     rank() { let r = 'D'; for (const [n, l] of RANKS) if (this.combo >= n) r = l; return r; }

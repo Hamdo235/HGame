@@ -197,12 +197,13 @@ LB.ACHIEVEMENTS = [
 // ---------- Sauvegarde ----------
 LB.SAVE_KEY = 'limitbreaker_save_v1';
 LB.defaultSave = () => ({
-  version: 2, name: 'Kaen', level: 1, xp: 0, points: 0,
+  version: 3, name: 'Kaen', level: 1, xp: 0, points: 0,
   stats: { pow: 5, spd: 5, end: 5, spi: 5 },
   forms: 0, chapter: 0,
   look: { outfit: 'nuit', skin: 0, hair: 0 },
   settings: { music: true, sfx: true, quality: 1, btn: 1, lefty: false, diff: 1, assist: true },
   survivalBest: 0, beaten: [], ach: [], mastery: {}, parries: 0, bestCombo: 0,
+  rep: 0, records: {}, seenCine: {},
 });
 LB.loadSave = () => {
   let s = null;

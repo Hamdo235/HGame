@@ -261,6 +261,24 @@
       const ring = new T.Mesh(new T.TorusGeometry(0.42, 0.025, 8, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
       J.pHalo.add(ring);
       for (let i = 0; i < 12; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.025, 0.16, 4), ring.material); const a = i / 12 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0); sp.rotation.z = a - Math.PI / 2; J.pHalo.add(sp); }
+      // cornes d'énergie (Démoniaque)
+      J.pHorns = new T.Group(); head.add(J.pHorns); J.pHorns.visible = false;
+      const hm = new T.MeshBasicMaterial({ color: 0xff2010 });
+      [-1, 1].forEach(s => { const h = new T.Mesh(new T.ConeGeometry(0.035, 0.3, 6), hm); h.position.set(s * 0.09, 0.14, 0.02); h.rotation.set(-0.5, 0, -s * 0.45); J.pHorns.add(h); const h2 = new T.Mesh(new T.ConeGeometry(0.06, 0.42, 6), new T.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false })); h2.position.copy(h.position); h2.rotation.copy(h.rotation); J.pHorns.add(h2); });
+      // ailes de lumière (Céleste)
+      J.pWings = new T.Group(); spine.add(J.pWings); J.pWings.position.set(0, 0.48, -0.18); J.pWings.visible = false;
+      const wmat = new T.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      [-1, 1].forEach(s => {
+        const w = new T.Group(); w.scale.x = s; w.rotation.y = s * -0.4; J.pWings.add(w); J['pWing' + s] = w;
+        for (let k = 0; k < 6; k++) { const f = new T.Mesh(new T.PlaneGeometry(0.75 - k * 0.07, 0.12), wmat); f.position.set(0.35 + k * 0.06, 0.15 - k * 0.12, 0); f.rotation.z = 0.5 - k * 0.22; f.geometry.translate(0.3, 0, 0); w.add(f); }
+      });
+      // orbes élémentaires (Transcendante)
+      J.orbs = new T.Group(); root.add(J.orbs); J.orbs.position.y = 1.2; J.orbs.visible = false;
+      [0xff4a24, 0x3aa8ff, 0x8a2cff, 0xffa018, 0x30f0d0, 0xffe070, 0xff1a1a].forEach((c, k) => {
+        const o = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), new T.MeshBasicMaterial({ color: c })); o.userData.k = k;
+        const gl = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false })); o.add(gl);
+        J.orbs.add(o);
+      });
       J.rings = new T.Group(); root.add(J.rings); J.rings.position.y = 1.1; J.rings.visible = false;
       const rm = new T.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
       [1.0, 1.25].forEach((r, i) => {
@@ -373,6 +391,8 @@
     if (rig.J.halo) rig.J.halo.rotation.z = t * 0.5;
     if (rig.J.rings && rig.J.rings.visible) { rig.J.rings.children[0].rotation.z = t * 1.2; rig.J.rings.children[1].rotation.z = -t * 0.8; rig.J.rings.rotation.y = t * 0.3; }
     if (rig.J.pHalo && rig.J.pHalo.visible) rig.J.pHalo.rotation.z = t * 0.25;
+    if (rig.J.pWings && rig.J.pWings.visible) { const w = Math.sin(t * 2) * 0.15; rig.J['pWing1'].rotation.y = -0.4 - w; rig.J['pWing-1'].rotation.y = 0.4 + w; }
+    if (rig.J.orbs && rig.J.orbs.visible) rig.J.orbs.children.forEach(o => { const a = t * 1.6 + o.userData.k * 0.9; o.position.set(Math.cos(a) * 0.9, Math.sin(a * 1.3) * 0.5, Math.sin(a) * 0.9); });
     rig.J.tail1.rotation.x = Math.sin(t * 4) * 0.1; rig.J.tail2.rotation.x = Math.sin(t * 4 + 1) * 0.12;
   };
 })();

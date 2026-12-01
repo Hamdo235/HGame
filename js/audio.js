@@ -52,6 +52,16 @@
         [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5].forEach(d => this.tone('square', 2200, 2100, 0.03, 0.08, d)); }
       else { this.tone('sine', 60, 1600, 0.6, 0.3); this.noise(0.5, 100, 1, 0.5, 'lowpass', 4000); }
     }
+    thunder() { if (!this.ok) return; this.noise(0.08, 6000, 1, 0.8, 'highpass'); this.noise(1.6, 400, 0.7, 0.9, 'lowpass', 40); this.tone('sine', 50, 25, 1.2, 0.6); }
+    blink() { if (!this.ok) return; this.tone('sine', 3200, 900, 0.07, 0.12); }
+    // fanfare de transformation : plus la forme est haute, plus l'accord est grave et large
+    sting(form = 0) {
+      if (!this.ok) return;
+      const base = 110 / Math.pow(1.06, Math.min(14, form));
+      [1, 1.5, 2, 2.52, 3].forEach((m, i) => { this.tone('sawtooth', base * m, base * m * 1.01, 1.6, 0.07, i * 0.04); this.tone('square', base * m * 2, base * m * 2, 0.9, 0.03, 0.1 + i * 0.04); });
+      this.tone('sine', base / 2, base / 2.2, 2, 0.5);
+    }
+    setIntensity(n) { this.intensity = n; }
     rumble() { if (!this.ok) return; this.noise(0.9, 300, 0.6, 0.8, 'lowpass', 50); }
     vanish() { if (!this.ok) return; this.tone('sine', 2400, 400, 0.12, 0.2); this.noise(0.1, 4000, 2, 0.2, 'highpass'); }
     ui() { if (!this.ok) return; this.tone('triangle', 880, 1320, 0.06, 0.15); }
@@ -115,7 +125,10 @@
             if (s % 2 === 0) note('sine', mtof(root + 12 + scale[(i * 3 + bar) % 5]), next, step * 1.8, 0.1, 3000);
             if (s === 0) note('sawtooth', mtof(root), next, step * 15, 0.05, 900);
           } else {
-            if (s === 0 || s === 8 || s === 10 || (kind === 'boss' && s === 3)) drum(next, true);
+            const I = this.intensity || 0;
+            if (s === 0 || s === 8 || s === 10 || (kind === 'boss' && s === 3) || (I >= 1 && (s === 6 || s === 14)) || (I >= 2 && s % 2 === 0)) drum(next, true);
+            if (I >= 1 && s % 4 === 2) note('sawtooth', mtof(root + 24 + scale[(i + bar) % 7]), next, step * 0.8, 0.045, 3200);
+            if (I >= 2 && s % 2 === 1) note('square', mtof(root + 36 + scale[(i * 3) % 7]), next, step * 0.5, 0.03, 5000);
             if (s === 4 || s === 12) drum(next, false);
             if (s % 2 === 0) hat(next);
             const bn = (s % 4 === 3) ? root + 12 : root;
