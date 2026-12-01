@@ -1,0 +1,16 @@
+# Limit Breaker
+
+Jeu de combat 3D style anime, jouable dans Safari sur iPhone (web app, sans App Store).
+
+- **Histoire** : 10 chapitres, 5 arènes, 5 boss, 4 Éveils + la Forme Ultime.
+- **Survie** : vagues infinies, record sauvegardé.
+- **Combat libre** : rejoue contre les boss vaincus.
+- Combos, tirs de ki, rayons chargés, chocs de rayons, garde et parade parfaite, téléportation, décors destructibles.
+
+## Jouer
+Ouvrir `index.html` via un serveur web (GitHub Pages, Netlify…), puis dans Safari : Partager → « Sur l'écran d'accueil ».
+
+## Commandes clavier (PC)
+WASD : bouger · Espace / Maj : monter / descendre · J : frappe · K : ki · L : garde · I : dash · U : charge · O : spécial · T : éveil · Tab : cible · Échap : pause
+
+Code : Three.js r149 (`vendor/`, licence MIT) + JavaScript sans dépendance. Personnages, effets, sons et musique sont générés en code.
