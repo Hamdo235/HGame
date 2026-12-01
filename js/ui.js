@@ -51,7 +51,7 @@
     },
     playChapter(i) {
       const c = LB.CHAPTERS[i];
-      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: 1 + i * 0.22, spar: c.spar, finale: c.finale, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
+      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: 1 + i * 0.22, spar: c.spar, finale: c.finale, event: c.event, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
       this.launch(this.lastCfg, c.intro, c.tip);
     },
     launch(cfg, intro, tip) {
@@ -111,6 +111,12 @@
         if (w > s.survivalBest) { s.survivalBest = w; note = 'Nouveau record !'; }
         note = `Vagues terminées : ${Math.max(0, w)}. ${note}`;
       } else if (!win) xp = Math.round(xp * 0.5);
+      if (cfg.mode === 'story' && win && cfg.chapter === LB.CHAPTERS.length - 1) G.achieve('story');
+      if (cfg.mode === 'survival') { const w = cfg.waveNum - (win ? 0 : 1); if (w >= 10) G.achieve('surv10'); if (w >= 25) G.achieve('surv25'); }
+      const rank = (() => { let r = 'D'; [[0, 'D'], [5, 'C'], [10, 'B'], [20, 'A'], [35, 'S'], [60, 'SS'], [100, 'SSS']].forEach(([n, l]) => { if (G.maxCombo >= n) r = l; }); return r; })();
+      const bonus = Math.round(xp * ({ D: 0, C: 0.05, B: 0.1, A: 0.2, S: 0.3, SS: 0.45, SSS: 0.6 })[rank]);
+      xp += bonus;
+      if (G.maxCombo > (s.bestCombo || 0)) s.bestCombo = G.maxCombo;
       const lv = this.addXp(xp);
       LB.writeSave();
       const after = () => {
@@ -121,6 +127,8 @@
           <div class="kv"><span>XP gagnée</span><span>+${fmt(xp)}</span></div>
           <div class="kv"><span>Niveau</span><span>${s.level}${lv ? ` (+${lv})` : ''}</span></div>
           <div class="xpbar"><i style="width:${s.xp / LB.xpNeed(s.level) * 100}%"></i></div>
+          <div class="kv"><span>Meilleur combo</span><span>${G.maxCombo} coups · note ${rank}</span></div>
+          ${bonus ? `<div class="kv"><span>Bonus de style</span><span>+${fmt(bonus)} XP</span></div>` : ''}
           <div class="kv"><span>Ennemis vaincus</span><span>${G.koCount}</span></div>
           <div class="kv"><span>Puissance de base</span><span>${fmt(LB.basePower())}</span></div>
           ${lv ? `<div class="unlock">NIVEAU SUPÉRIEUR ! +${lv * 3} POINTS</div>` : ''}
@@ -148,8 +156,8 @@
     survival() {
       const gen = (n) => {
         const k = Math.min(4, 1 + Math.floor(n / 2));
-        if (n % 5 === 0) { const b = ['skarn', 'lyss', 'drekk', 'vorath'][Math.floor(n / 5 - 1) % 4]; return [b]; }
-        return Array.from({ length: k }, () => (n > 3 && Math.random() < 0.3 + n * 0.03 ? 'elite' : 'soldier'));
+        if (n % 5 === 0) { const b = ['skarn', 'lyss', 'drekk', 'vorath', 'echo', 'nyx', 'aeon', 'zero'][Math.floor(n / 5 - 1) % 8]; return [b]; }
+        return Array.from({ length: k }, () => (n > 12 && Math.random() < 0.4 ? 'sentinel' : n > 3 && Math.random() < 0.3 + n * 0.03 ? 'elite' : 'soldier'));
       };
       const arenas = ['canyon', 'city', 'planet', 'temple', 'void'];
       const cfg = { mode: 'survival', arena: arenas[Math.floor(Math.random() * arenas.length)], waves: [gen(1)], waveNum: 1, tokens: 2, scale: 1, endless: true };
@@ -205,12 +213,19 @@
           <div class="kv"><span>Puissance de base</span><span>${fmt(LB.basePower())}</span></div>`;
         B.querySelectorAll('.plus').forEach(b => b.onclick = () => { if (!s.points) return; s.points--; s.stats[b.dataset.k]++; LB.writeSave(); LB.audio.ui(); this.hero(); });
       } else if (this.heroTab === 'forms') {
-        const how = ['Disponible dès le début', 'Chapitre 3 de l\'Histoire', 'Chapitre 5 de l\'Histoire', 'Chapitre 8 de l\'Histoire', '???'];
-        B.innerHTML = LB.FORMS.map((F, i) => {
-          const ok = i <= s.forms;
-          return `<div class="formRow${ok ? '' : ' lock'}"><i style="background:${hex(F.aura)}"></i><span><b>${ok || i < 4 ? F.name : '???'}</b><small>${ok ? (i ? `Dégâts ×${F.dmg} · Vitesse ×${F.spd} · Consomme ${F.drain} ki/s${F.sense ? ' · Esquive auto 35%' : ''}` : 'Ta forme naturelle') : how[i]}</small></span><span class="small">${ok ? '×' + F.bp + ' PUISSANCE' : 'VERROUILLÉ'}</span></div>`;
-        }).join('') + '<p class="small">En combat : appuie sur ÉVEIL avec au moins 30% de ki pour passer à l\'éveil suivant. Quand tu es au maximum, ÉVEIL te ramène à la forme de base.</p>';
-        if (s.forms) { const p = LB.game.player; p.form = s.forms; p.applyFormLook(s.forms); p.setState('charge'); }
+        const unlockAt = {}; LB.CHAPTERS.forEach((c, k) => { if (c.unlock) unlockAt[c.unlock] = k + 1; if (c.event) unlockAt[c.event.form] = k + 1; });
+        B.innerHTML = '<p class="small">Touche ÉVEIL pour passer à la forme suivante. Maintiens ÉVEIL pour sauter direct à ta forme la plus puissante. Plus tu utilises une forme, plus sa maîtrise monte (dégâts +, consommation −).</p>' + LB.FORMS.map((F, i) => {
+          const ok = i <= s.forms, P = LB.POWERS[F.power], m = LB.masteryLevel(F.id);
+          const secret = !ok && i >= 7;
+          return `<div class="formRow${ok ? '' : ' lock'}"><i style="background:${secret ? '#333' : hex(F.aura)}"></i><span><b>${secret ? '???' : F.name}</b><small>${ok
+            ? `Pouvoir : <strong>${P.name}</strong> · ${P.desc}<br>${F.passive}${i ? `<br>Dégâts ×${F.dmg} · Défense ×${F.def} · ${F.drain ? F.drain + ' ki/s' : 'aucune consommation'}` : ''}`
+            : `Se débloque au chapitre ${unlockAt[i]}`}</small></span><span class="small mast">${ok ? (F.bp === Infinity ? '∞' : '×' + F.bp) + '<br>' + '★'.repeat(m) + '☆'.repeat(5 - m) : 'VERROUILLÉ'}</span></div>`;
+        }).join('');
+        if (s.forms) { const p = LB.game.player; p.setForm(s.forms); p.setState(s.forms >= 9 ? 'free' : 'charge'); }
+      } else if (this.heroTab === 'ach') {
+        const got = s.ach || [];
+        B.innerHTML = `<div class="kv"><span>Défis accomplis</span><span>${got.length} / ${LB.ACHIEVEMENTS.length}</span></div><div class="kv"><span>Meilleur combo</span><span>${s.bestCombo || 0}</span></div>` +
+          LB.ACHIEVEMENTS.map(a => `<div class="formRow${got.includes(a.id) ? '' : ' lock'}"><i style="background:${got.includes(a.id) ? 'var(--gold)' : '#444'}"></i><span><b>${a.name}</b><small>${a.desc}</small></span><span class="small">${got.includes(a.id) ? 'FAIT ✓' : '+' + a.pts + ' PT' + (a.pts > 1 ? 'S' : '')}</span></div>`).join('');
       } else {
         const L = s.look;
         B.innerHTML = `<div class="lbl">NOM</div><input type="text" id="nameIn" maxlength="14" value="${s.name.replace(/"/g, '')}">
@@ -237,6 +252,7 @@
         <div class="optRow"><b>Qualité graphique</b>${seg('quality', ['BASSE', 'MOYENNE', 'HAUTE'])}</div>
         <div class="optRow"><b>Taille des boutons</b>${seg('btn', ['PETITS', 'NORMAUX', 'GRANDS'])}</div>
         <div class="optRow"><b>Mode gaucher</b>${seg('lefty', ['NON', 'OUI'])}</div>
+        <div class="optRow"><b>Aide à l'altitude</b>${seg('assist', ['NON', 'OUI'])}</div>
         <div class="lbl" style="margin-top:10px">SAUVEGARDE</div>
         <p class="small">Ta progression est enregistrée dans ce navigateur. Copie ce code pour la garder en lieu sûr, ou colle un code pour la récupérer.</p>
         <textarea id="saveCode" spellcheck="false"></textarea>
@@ -245,7 +261,7 @@
       $('saveCode').value = btoa(unescape(encodeURIComponent(JSON.stringify(S()))));
       B.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
         const k = b.dataset.set, v = +b.dataset.v;
-        s[k] = (k === 'music' || k === 'sfx' || k === 'lefty') ? !!v : v;
+        s[k] = (k === 'music' || k === 'sfx' || k === 'lefty' || k === 'assist') ? !!v : v;
         LB.writeSave(); LB.audio.ui(); this.applySettings(k === 'quality'); this.opts();
       });
       $('sCopy').onclick = () => { const t = $('saveCode'); const done = () => { $('sMsg').textContent = 'Code copié.'; }; try { navigator.clipboard.writeText(t.value).then(done, () => { t.select(); $('sMsg').textContent = 'Sélectionné : copie-le à la main.'; }); } catch (e) { t.select(); } };
@@ -282,18 +298,6 @@
       LB.input.init();
       LB.game = new LB.Game($('c'));
       UI.applySettings(false);
-      // onKO -> vague suivante en survie
-      const origKO = LB.game.onKO.bind(LB.game);
-      LB.game.onKO = function (f, att) {
-        if (!f.isPlayer && this.cfg && this.cfg.endless && this.enemies.filter(e => e !== f).every(e => !e.alive) && this.waveI >= this.cfg.waves.length - 1) {
-          this.releaseToken(f); this.koCount++; this.xpGained += f.def.xp * (this.cfg.scale || 1);
-          this.popText(f.chestV(new THREE.Vector3()), `+${Math.round(f.def.xp * (this.cfg.scale || 1))} XP`, '#ffd040');
-          this.cfg.onWaveClear(this); this.slow(0.6, 0.35);
-          setTimeout(() => { if (this.mode === 'battle' && !this.battleOver) this.nextWave(); }, 1600);
-          return;
-        }
-        origKO(f, att);
-      };
     } catch (e) {
       $('startTxt').textContent = 'ERREUR'; $('loadErr').textContent = 'Le jeu n\'a pas pu démarrer (' + e.message + '). Recharge la page.'; console.error(e); return;
     }

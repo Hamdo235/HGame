@@ -244,6 +244,31 @@
     [J.hipL, J.knL, J.ftL] = mkLeg(1);
     [J.hipR, J.knR, J.ftR] = mkLeg(-1);
 
+    // ailes, auréole, anneaux temporels
+    if (L.wings) {
+      const wg = new T.PlaneGeometry(1.1, 0.75, 4, 1); wg.translate(0.55, 0, 0);
+      const pa = wg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setY(i, pa.getY(i) + x * x * 0.35 - (pa.getY(i) < 0 ? x * 0.25 : 0)); }
+      const wm = LB.toon(L.wings, { side: T.DoubleSide });
+      [-1, 1].forEach(s => { const w = new T.Mesh(wg, wm); w.position.set(s * 0.08, 0.48, -0.16 * bulk); w.scale.x = s; w.rotation.set(0.1, s * -0.5, s * 0.25); spine.add(w); J['wing' + s] = w; });
+    }
+    const mkHalo = (color) => {
+      const h = new T.Mesh(new T.TorusGeometry(0.2, 0.018, 8, 32), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
+      h.position.set(0, 0.32, -0.06); h.rotation.x = -1.2; head.add(h); return h;
+    };
+    if (L.halo) J.halo = mkHalo(L.halo);
+    if (L.player) {
+      J.pHalo = new T.Group(); body.add(J.pHalo); J.pHalo.position.set(0, 1.62, -0.32); J.pHalo.visible = false;
+      const ring = new T.Mesh(new T.TorusGeometry(0.42, 0.025, 8, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+      J.pHalo.add(ring);
+      for (let i = 0; i < 12; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.025, 0.16, 4), ring.material); const a = i / 12 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0); sp.rotation.z = a - Math.PI / 2; J.pHalo.add(sp); }
+      J.rings = new T.Group(); root.add(J.rings); J.rings.position.y = 1.1; J.rings.visible = false;
+      const rm = new T.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      [1.0, 1.25].forEach((r, i) => {
+        const g = new T.Group(); const t = new T.Mesh(new T.TorusGeometry(r, 0.015, 6, 64), rm); g.add(t);
+        for (let k = 0; k < 12; k++) { const tick = new T.Mesh(new T.BoxGeometry(0.02, 0.1, 0.02), rm); const a = k / 12 * Math.PI * 2; tick.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); tick.rotation.z = a; g.add(tick); }
+        g.rotation.x = i ? 1.2 : -1.0; J.rings.add(g);
+      });
+    }
     root.traverse(o => { o.frustumCulled = false; });
     const rig = {
       root, body, J, M, spikes, eyeL, eyeR, mouth, look: L, R,
@@ -288,6 +313,13 @@
   P.transform = pose({ spine: [-0.32, 0, 0], neck: [-0.55, 0, 0], shL: [-0.2, 0, 0.9], elL: [-1.2, 0, 0], shR: [-0.2, 0, -0.9], elR: [-1.2, 0, 0], hipL: [-0.15, 0, 0.32], knL: [0.5, 0, 0], hipR: [-0.15, 0, -0.32], knR: [0.5, 0, 0], hy: -0.12 });
   P.victory = pose({ spine: [-0.1, 0.2, 0], neck: [-0.25, -0.2, 0], shR: [-2.95, 0, -0.25], elR: [-0.25, 0, 0], shL: [0.1, 0, 0.25], elL: [-0.6, 0, 0], hipL: [0.05, 0, 0.12], knL: [0.1, 0, 0], hipR: [0.05, 0, -0.12], knR: [0.1, 0, 0] });
   P.stand = pose({ shL: [0.05, 0, 0.18], elL: [-0.25, 0, 0], shR: [0.05, 0, -0.18], elR: [-0.25, 0, 0], neck: [0.05, 0, 0] });
+  P.godwalkA = pose({ spine: [-0.08, 0.05, 0], neck: [-0.12, 0, 0], shL: [0.12, 0, 0.12], elL: [-0.15, 0, 0], shR: [0.12, 0, -0.12], elR: [-0.15, 0, 0] });
+  P.raise = pose({ spine: [-0.25, 0, 0], neck: [-0.6, 0, 0], shL: [-3.0, 0, 0.25], elL: [-0.15, 0, 0], shR: [-3.0, 0, -0.25], elR: [-0.15, 0, 0], hipL: [-0.15, 0, 0.25], knL: [0.4, 0, 0], hipR: [-0.15, 0, -0.25], knR: [0.4, 0, 0], hy: -0.08 });
+  P.throwF = pose({ spine: [0.35, 0, 0], neck: [0.1, 0, 0], shL: [-1.7, 0, -0.1], elL: [-0.05, 0, 0], shR: [-1.7, 0, 0.1], elR: [-0.05, 0, 0], hipL: [-0.6, 0, 0.15], knL: [0.6, 0, 0], hipR: [0.4, 0, -0.15], knR: [0.3, 0, 0], hy: -0.1 });
+  P.point = pose({ spine: [-0.05, -0.25, 0], neck: [-0.1, 0.25, 0], shR: [-1.6, 0.15, 0], elR: [-0.05, 0, 0], shL: [0.1, 0, 0.12], elL: [-0.2, 0, 0], hipL: [0, 0, 0.06], knL: [0.05, 0, 0], hipR: [0, 0, -0.06], knR: [0.05, 0, 0] });
+  P.slam = pose({ body: [0.5, 0, 0], spine: [0.5, 0, 0], neck: [-0.4, 0, 0], shL: [-2.6, 0, 0.2], elL: [-0.2, 0, 0], shR: [-2.6, 0, -0.2], elR: [-0.2, 0, 0], hipL: [-1.4, 0, 0.2], knL: [1.8, 0, 0], hipR: [-0.6, 0, -0.2], knR: [1.4, 0, 0] });
+  P.kiai = pose({ spine: [-0.2, 0, 0], neck: [-0.3, 0, 0], shL: [-0.4, 0, 1.3], elL: [-0.2, 0, 0], shR: [-0.4, 0, -1.3], elR: [-0.2, 0, 0], hipL: [-0.2, 0, 0.35], knL: [0.6, 0, 0], hipR: [-0.2, 0, -0.35], knR: [0.6, 0, 0], hy: -0.14 });
+  P.land = pose({ spine: [0.35, 0, 0], neck: [-0.2, 0, 0], shL: [-0.5, 0, 0.6], elL: [-0.9, 0, 0], shR: [-0.5, 0, -0.6], elR: [-0.9, 0, 0], hipL: [-1.0, 0, 0.2], knL: [1.6, 0, 0], hipR: [-0.5, 0, -0.2], knR: [1.2, 0, 0], hy: -0.35 });
   LB.POSES = P;
 
   // Course (procédurale)
@@ -301,6 +333,15 @@
     });
   };
 
+  LB.godwalkPose = function (ph, amt) {
+    const s = Math.sin(ph), c = Math.cos(ph);
+    return pose({
+      body: [0, 0, 0], spine: [-0.08, 0.08 * s, 0], neck: [-0.14, -0.06 * s, 0],
+      shL: [0.18 * s * amt + 0.1, 0, 0.12], elL: [-0.15, 0, 0], shR: [-0.18 * s * amt + 0.1, 0, -0.12], elR: [-0.15, 0, 0],
+      hipL: [-0.32 * s * amt, 0, 0.03], knL: [0.08 + 0.35 * Math.max(0, c) * amt, 0, 0],
+      hipR: [0.32 * s * amt, 0, -0.03], knR: [0.08 + 0.35 * Math.max(0, -c) * amt, 0, 0], hy: Math.abs(c) * 0.02 * amt,
+    });
+  };
   const KEYS = ['body', ...J10];
   LB.applyPose = function (rig, target, k, dt) {
     const a = 1 - Math.exp(-k * dt);
@@ -328,6 +369,10 @@
       }
     });
     if (rig.J.cape) rig.J.cape.rotation.x = 0.15 + Math.sin(t * 3) * 0.06 + f * 0.3;
+    if (rig.J['wing1']) { const w = Math.sin(t * 2.4) * 0.25; rig.J['wing1'].rotation.y = -0.5 - w; rig.J['wing-1'].rotation.y = 0.5 + w; }
+    if (rig.J.halo) rig.J.halo.rotation.z = t * 0.5;
+    if (rig.J.rings && rig.J.rings.visible) { rig.J.rings.children[0].rotation.z = t * 1.2; rig.J.rings.children[1].rotation.z = -t * 0.8; rig.J.rings.rotation.y = t * 0.3; }
+    if (rig.J.pHalo && rig.J.pHalo.visible) rig.J.pHalo.rotation.z = t * 0.25;
     rig.J.tail1.rotation.x = Math.sin(t * 4) * 0.1; rig.J.tail2.rotation.x = Math.sin(t * 4 + 1) * 0.12;
   };
 })();

@@ -34,6 +34,13 @@
     guard() { if (!this.ok) return; this.tone('square', 900, 500, 0.08, 0.15); this.noise(0.08, 3000, 3, 0.3, 'highpass'); }
     blast() { if (!this.ok) return; this.tone('sawtooth', 300, 900, 0.12, 0.12); this.tone('sine', 600, 1400, 0.15, 0.2); }
     boom(size = 1) { if (!this.ok) return; this.noise(0.5 + size * 0.2, 900, 0.7, Math.min(1, 0.5 + size * 0.15), 'lowpass', 80); this.tone('sine', 90, 30, 0.5 + size * 0.1, 0.8); }
+    snap() { if (!this.ok) return; this.noise(0.05, 5000, 4, 0.9, 'highpass'); this.tone('sine', 3000, 1200, 0.05, 0.3); }
+    timeStop(on) {
+      if (!this.ok) return;
+      if (on) { this.tone('sine', 1600, 60, 1.2, 0.35); this.tone('triangle', 800, 30, 1.4, 0.25); this.noise(1.2, 3000, 1, 0.4, 'lowpass', 100);
+        [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5].forEach(d => this.tone('square', 2200, 2100, 0.03, 0.08, d)); }
+      else { this.tone('sine', 60, 1600, 0.6, 0.3); this.noise(0.5, 100, 1, 0.5, 'lowpass', 4000); }
+    }
     rumble() { if (!this.ok) return; this.noise(0.9, 300, 0.6, 0.8, 'lowpass', 50); }
     vanish() { if (!this.ok) return; this.tone('sine', 2400, 400, 0.12, 0.2); this.noise(0.1, 4000, 2, 0.2, 'highpass'); }
     ui() { if (!this.ok) return; this.tone('triangle', 880, 1320, 0.06, 0.15); }

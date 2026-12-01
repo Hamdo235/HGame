@@ -38,7 +38,7 @@
         b.addEventListener('contextmenu', e => e.preventDefault());
       });
 
-      const map = { KeyJ: 'atk', KeyK: 'ki', KeyL: 'guard', KeyI: 'dash', KeyU: 'charge', KeyO: 'special', KeyT: 'trans', Space: 'up', ShiftLeft: 'down', KeyC: 'down', Tab: 'target', Escape: 'pause' };
+      const map = { KeyJ: 'atk', KeyK: 'ki', KeyL: 'guard', KeyI: 'dash', KeyU: 'charge', KeyO: 'special', KeyP: 'power', KeyT: 'trans', Space: 'up', ShiftLeft: 'down', KeyC: 'down', Tab: 'target', Escape: 'pause' };
       window.addEventListener('keydown', e => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         this.keys[e.code] = true; const k = map[e.code];

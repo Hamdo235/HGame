@@ -69,7 +69,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .banner.form { color: #fff; font-size: clamp(32px, 8vh, 70px); text-shadow: 0 4px 0 #000, 0 0 40px rgba(255,255,255,0.7); }
 #toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 18px); transform: translate(-50%, 20px); padding: 6px 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; font-size: 15px; opacity: 0; transition: .25s; white-space: nowrap; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#tip { position: absolute; left: 50%; top: calc(var(--st) + 76px); transform: translateX(-50%); max-width: min(80vw, 640px); text-align: center; padding: 6px 14px; background: var(--panel); border-left: 3px solid var(--gold); font-weight: 600; font-size: 14px; transition: opacity .5s; }
+#tip { position: absolute; left: 50%; bottom: calc(var(--sb) + 64px); max-width: min(46vw, 520px); transform: translateX(-50%); max-width: min(80vw, 640px); text-align: center; padding: 6px 14px; background: var(--panel); border-left: 3px solid var(--gold); font-weight: 600; font-size: 14px; transition: opacity .5s; }
 #dmgLayer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1; white-space: nowrap; display: none;
   -webkit-text-stroke: 1.5px #000; text-shadow: 0 3px 0 #000; will-change: transform; }
@@ -219,6 +219,49 @@ textarea { font-size: 12px; height: 70px; resize: none; }
 #start .logo { font-size: clamp(60px, 17vh, 140px); }
 #start p { font-family: var(--display); font-size: 22px; letter-spacing: 0.3em; color: var(--muted); animation: pulse .8s infinite alternate; }
 #loadErr { color: var(--danger); font-weight: 700; max-width: 80vw; }
+
+/* ---------- v2 : disposition des commandes, combo, arrêt du temps ---------- */
+#tPanel { pointer-events: auto; }
+.cbtn.atk { --s: 92px; right: calc(var(--sr) + 12px); bottom: calc(var(--sb) + 14px); }
+.cbtn.guard { --s: 60px; right: calc(var(--sr) + 28px); bottom: calc(var(--sb) + 14px + 100px * var(--bs)); }
+.cbtn.ki { --s: 60px; right: calc(var(--sr) + 12px + 102px * var(--bs)); bottom: calc(var(--sb) + 10px); }
+.cbtn.dash { --s: 56px; right: calc(var(--sr) + 12px + 92px * var(--bs)); bottom: calc(var(--sb) + 14px + 78px * var(--bs)); }
+.cbtn.special { --s: 56px; right: calc(var(--sr) + 12px + 172px * var(--bs)); bottom: calc(var(--sb) + 10px); font-size: calc(56px * var(--bs) * 0.25); }
+.cbtn.charge { --s: 56px; right: calc(var(--sr) + 12px + 162px * var(--bs)); bottom: calc(var(--sb) + 14px + 70px * var(--bs)); font-size: calc(56px * var(--bs) * 0.24); }
+.cbtn.power { --s: 70px; right: calc(var(--sr) + 12px + 98px * var(--bs)); bottom: calc(var(--sb) + 14px + 146px * var(--bs)); border-color: var(--c, #fff); font-size: calc(70px * var(--bs) * 0.2); text-align: center; line-height: 0.95; padding: 0 6px; }
+.cbtn.power .ring { position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(rgba(7,8,14,0.75) var(--cd, 0deg), transparent 0); pointer-events: none; }
+.cbtn.power #powLbl { position: relative; }
+.cbtn.power:not(.dim) { box-shadow: 0 0 16px var(--c, #fff), 0 3px 0 rgba(0,0,0,0.5); }
+.cbtn.power.dim { opacity: 0.75; }
+.cbtn.trans { --s: 54px; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 14px + 172px * var(--bs)); }
+.cbtn.up { --s: 46px; right: calc(var(--sr) + 12px + 182px * var(--bs)); bottom: calc(var(--sb) + 14px + 140px * var(--bs)); }
+.cbtn.down2 { --s: 46px; right: calc(var(--sr) + 12px + 236px * var(--bs)); bottom: calc(var(--sb) + 14px + 112px * var(--bs)); }
+.lefty .cbtn.power { right: auto; left: calc(var(--sl) + 12px + 98px * var(--bs)); }
+.lefty .cbtn.atk { left: calc(var(--sl) + 12px); } .lefty .cbtn.guard { left: calc(var(--sl) + 28px); }
+.lefty .cbtn.ki { left: calc(var(--sl) + 12px + 102px * var(--bs)); } .lefty .cbtn.dash { left: calc(var(--sl) + 12px + 92px * var(--bs)); }
+.lefty .cbtn.special { left: calc(var(--sl) + 12px + 172px * var(--bs)); } .lefty .cbtn.charge { left: calc(var(--sl) + 12px + 162px * var(--bs)); }
+.lefty .cbtn.trans { left: calc(var(--sl) + 24px); } .lefty .cbtn.up { left: calc(var(--sl) + 12px + 182px * var(--bs)); } .lefty .cbtn.down2 { left: calc(var(--sl) + 12px + 236px * var(--bs)); }
+#combo { position: absolute; left: var(--sl); top: calc(var(--st) + 104px); text-align: left; opacity: 0; transform: translateX(30px) skewX(-10deg); transition: opacity .2s, transform .2s; font-family: var(--display); line-height: 0.85; text-shadow: 0 3px 0 #000; }
+#combo.on { opacity: 1; transform: translateX(0) skewX(-10deg); }
+#combo { transform: translateX(-30px) skewX(-10deg); }
+#combo.on { transform: none; transform: skewX(-10deg); }
+#comboN { display: block; font-size: 52px; color: #fff; }
+.formRow small strong { color: var(--fg); }
+#comboN.pop { animation: pop .18s ease-out; }
+@keyframes pop { from { transform: scale(1.45); color: var(--gold); } }
+#combo span { font-size: 16px; letter-spacing: 0.3em; color: var(--muted); }
+#comboR { display: block; font-style: normal; font-size: 46px; color: var(--gold); margin-top: 2px; }
+#comboR[data-r="S"], #comboR[data-r="SS"] { color: #ff9a3a; } #comboR[data-r="SSS"] { color: #ff3d6a; text-shadow: 0 0 18px #ff3d6a, 0 3px 0 #000; }
+#combo em { display: block; height: 4px; margin-top: 4px; max-width: 120px; width: calc(var(--life, 1) * 100%); background: var(--gold); }
+#achPop { position: absolute; left: 50%; top: calc(var(--st) + 12px); transform: translate(-50%, -140%); padding: 8px 18px 6px; background: var(--panel); border: 1px solid var(--gold); text-align: center; opacity: 0; pointer-events: none; }
+#achPop.show { animation: ach 3.2s forwards; }
+@keyframes ach { 0% { transform: translate(-50%, -140%); opacity: 1; } 10%, 85% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -140%); opacity: 0; } }
+#achPop small { display: block; font-weight: 700; font-size: 12px; letter-spacing: 0.14em; color: var(--gold); }
+#achPop b { font-family: var(--display); font-size: 24px; letter-spacing: 0.04em; }
+.banner.power { color: #fff; font-size: clamp(30px, 7vh, 64px); top: 27%; text-shadow: 0 4px 0 #000, 0 0 30px rgba(140,200,255,0.9); }
+body.timestop #c { filter: grayscale(0.85) contrast(1.15) brightness(0.95) hue-rotate(10deg); }
+body.timestop.tsEnemy #c { filter: grayscale(0.7) sepia(0.5) contrast(1.2); }
+body.timestop #flash { background: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -236,7 +279,7 @@ textarea { font-size: 12px; height: 70px; resize: none; }
     <div class="bar ki"><i class="kiF" id="pKi"></i></div>
     <div class="bpRow"><small>PUISSANCE</small><span id="pBp">0</span></div>
   </div>
-  <div id="tPanel" hidden>
+  <div id="tPanel" hidden data-btn="target">
     <div class="nameRow"><span id="tName"></span></div>
     <div class="bar"><i class="lag" id="tHpLag"></i><i class="hp" id="tHp"></i></div>
   </div>
@@ -246,6 +289,8 @@ textarea { font-size: 12px; height: 70px; resize: none; }
   <div id="banner" class="banner"></div>
   <div id="clashUI" hidden><b>TAPOTE FRAPPE !</b><div id="clashTrack"><div id="clashBar"></div></div></div>
   <div id="toast"></div>
+  <div id="combo"><b id="comboN">0</b><span>COUPS</span><i id="comboR" data-r="D">D</i><em></em></div>
+  <div id="achPop"></div>
 </div>
 
 <div id="controls" hidden>
@@ -256,11 +301,11 @@ textarea { font-size: 12px; height: 70px; resize: none; }
   <button class="cbtn guard" data-btn="guard">GARDE</button>
   <button class="cbtn dash" data-btn="dash">DASH</button>
   <button class="cbtn charge" data-btn="charge">CHARGE</button>
-  <button class="cbtn special" data-btn="special">SPÉCIAL</button>
+  <button class="cbtn special" data-btn="special">RAYON</button>
+  <button class="cbtn power" data-btn="power"><span class="ring"></span><span id="powLbl">KIAI</span></button>
   <button class="cbtn trans" data-btn="trans">ÉVEIL</button>
   <button class="cbtn up" data-btn="up" aria-label="Monter">▲</button>
   <button class="cbtn down2" data-btn="down" aria-label="Descendre">▼</button>
-  <button class="cbtn tgt" data-btn="target">CIBLE</button>
 </div>
 <div id="flash"></div>
 
@@ -293,7 +338,7 @@ textarea { font-size: 12px; height: 70px; resize: none; }
 <section id="heroS" class="screen" hidden>
   <div class="panel">
     <div class="hdr"><button class="back" data-back aria-label="Retour">←</button><h2 id="heroTitle">Héros</h2></div>
-    <div class="tabs"><button data-tab="stats" class="on">STATS</button><button data-tab="forms">ÉVEILS</button><button data-tab="look">LOOK</button></div>
+    <div class="tabs"><button data-tab="stats" class="on">STATS</button><button data-tab="forms">FORMES</button><button data-tab="ach">DÉFIS</button><button data-tab="look">LOOK</button></div>
     <div class="list" id="heroBody"></div>
   </div>
 </section>
@@ -312,7 +357,7 @@ textarea { font-size: 12px; height: 70px; resize: none; }
 <section id="pause" class="screen scrimFull" hidden>
   <div class="card panel">
     <h2>PAUSE</h2>
-    <p class="small">J/K/L : frappe/ki/garde · I : dash · U : charge · O : spécial · T : éveil · Espace/Maj : monter/descendre · Tab : cible</p>
+    <p class="small">J/K/L : frappe/ki/garde · I : dash · U : charge · O : rayon · P : pouvoir · T : éveil (maintenir = forme max) · Espace/Maj : monter/descendre · Tab : cible</p>
     <div class="row"><button class="mbtn" id="pResume"><span>REPRENDRE</span></button><button class="mbtn" id="pRetry"><span>RECOMMENCER</span></button><button class="mbtn" id="pQuit"><span>QUITTER</span></button></div>
   </div>
 </section>
@@ -328,6 +373,7 @@ textarea { font-size: 12px; height: 70px; resize: none; }
 <script src="js/world.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/fighter.js"></script>
+<script src="js/powers.js"></script>
 <script src="js/input.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
