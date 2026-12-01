@@ -26,7 +26,7 @@
         wave: $('waveLbl'), banner: $('banner'), toast: $('toast'), clash: $('clashUI'), clashBar: $('clashBar'), flash: $('flash'),
         speed: $('speedLines'), combo: $('combo'), comboN: $('comboN'), comboR: $('comboR'),
         btnTrans: document.querySelector('[data-btn="trans"]'), btnSpecial: document.querySelector('[data-btn="special"]'),
-        btnPow: document.querySelector('[data-btn="power"]'), powLbl: $('powLbl'),
+        btnPow: document.querySelector('[data-btn="power"]'), powLbl: $('powLbl'), btnTech: document.querySelector('[data-btn="tech"]'), techLbl: $('techLbl'),
       };
       this.bpShown = 0;
       this.dynPR = 1; this.frameAvg = 16;
@@ -82,6 +82,7 @@
       LB.fx.clear(); LB.powers.clear(); LB.audio.chargeLoop(false);
       this.slowT = 0; this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.eventDone = false; this.beamHint = false;
       this.hud.combo.classList.remove('on');
+      this.wheel = false; const wh = document.getElementById('wheel'); if (wh) wh.hidden = true;
     }
 
     showcase(kind) {
@@ -142,8 +143,9 @@
 
     // ---------- Projectiles ----------
     spawnBlast(owner, pos, vel, dmg, color, size = 0.42, boom = 1.2) {
-      const m = LB.fx.getBlast(color, size); m.position.copy(pos);
-      this.blasts.push({ owner, pos, vel, dmg, color, mesh: m, life: 2, target: owner.target, boom });
+      const m = LB.fx.getBlast(color, size); m.position.copy(pos); m.scale.setScalar(size); m.rotation.set(0, 0, 0);
+      const b = { owner, pos, vel, dmg, color, mesh: m, life: 2, target: owner.target, boom, homing: 1.6 };
+      this.blasts.push(b); return b;
     }
     updateBlasts(dt) {
       const W = LB.world;
@@ -151,8 +153,12 @@
         const b = this.blasts[i];
         if (this.timeStop) { b.mesh.position.copy(b.pos); continue; } // figés dans l'air
         b.life -= dt;
-        if (b.target && b.target.alive) { b.target.chestV(tv).sub(b.pos).normalize().multiplyScalar(b.vel.length()); b.vel.lerp(tv, Math.min(1, 1.6 * dt)); }
+        if (b.delay > 0) { // orbe temporel : s'arrête, puis fonce
+          b.delay -= dt; b.vel.multiplyScalar(Math.exp(-10 * dt));
+          if (b.delay <= 0 && b.target && b.target.alive) { b.vel.copy(b.target.chestV(tv).sub(b.pos).normalize().multiplyScalar(b.speed * 1.4)); LB.fx.ring(b.pos, b.color, 0.2, 1.5, 0.2); }
+        } else if (b.target && b.target.alive && !b.pierce) { b.target.chestV(tv).sub(b.pos).normalize().multiplyScalar(Math.max(b.vel.length(), b.seekSpeed || 0)); b.vel.lerp(tv, Math.min(1, b.homing * dt)); }
         b.pos.addScaledVector(b.vel, dt); b.mesh.position.copy(b.pos);
+        if (b.pierce) b.mesh.lookAt(tv.copy(b.pos).add(b.vel));
         if (Math.random() < 0.6) LB.fx.emit({ pos: b.pos, color: b.color, count: 1, size: [0.35, 0.6], life: [0.1, 0.2] });
         let boom = false;
         for (const f of this.fighters) {
@@ -163,7 +169,15 @@
               b.mesh.userData.glow.material.color.set(0xffffff); LB.audio.guard(); this.popText(tv, 'RENVOYÉ', '#bfe8ff');
               break;
             }
-            f.receive(b.owner, { dmg: b.dmg, kind: 'blast', knock: b.vel.clone().normalize().multiplyScalar(5), stun: 0.22 });
+            if (b.pierce) { b.hitSet = b.hitSet || new Set(); if (b.hitSet.has(f)) continue; b.hitSet.add(f); }
+            const ok = f.receive(b.owner, { dmg: b.dmg, kind: 'blast', knock: b.vel.clone().normalize().multiplyScalar(b.kind === 'heavy' ? 14 : 5), stun: b.kind === 'bolt' ? 0.45 : 0.22 });
+            if (ok && b.kind === 'fire') { f.burnT = 2; f.burnDps = b.dmg * 0.4; }
+            if (ok && b.kind === 'void') f.vel.add(tv2.subVectors(b.owner.pos, f.pos).normalize().multiplyScalar(6));
+            if (ok && b.kind === 'bolt') { // rebondit sur l'ennemi le plus proche
+              const n = this.fighters.find(o => o.alive && o !== f && o.team === f.team && o.distTo(f) < 14);
+              if (n) { LB.powers.bolt(f.chestV(V()), n.chestV(V()), b.color, 0.5); n.receive(b.owner, { dmg: b.dmg * 0.6, kind: 'blast', stun: 0.4 }); }
+            }
+            if (b.pierce) { LB.fx.hitSpark(f.chestV(V()), b.color, false); continue; }
             boom = true; break;
           }
         }
@@ -468,7 +482,7 @@
       clearTimeout(this.bannerT); this.bannerT = setTimeout(() => { b.className = 'banner ' + kind; }, kind === 'ko' || kind === 'win' ? 2400 : 1500);
     }
     toast(txt) { const t = this.hud.toast; t.textContent = txt; t.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => t.classList.remove('show'), 1600); }
-    dmgNumber(pos, v, color, big) { this.popText(pos, Math.round(v).toLocaleString('fr-FR'), color, big ? 1.5 : 1); }
+    dmgNumber(pos, v, color, big, L = 0) { this.popText(pos, Math.round(v).toLocaleString('fr-FR'), color, (big ? 1.5 : 1) * (1 + L * 0.7)); }
     popText(pos, txt, color, scale = 1) {
       let el = this.dmgPool.find(e => !e._on);
       if (!el) { if (this.dmgPool.length > 40) return; el = document.createElement('div'); el.className = 'dmg'; this.dmgLayer.appendChild(el); this.dmgPool.push(el); }
@@ -514,7 +528,14 @@
       if (I.pressed.special) p.beamPress();
       if (!I.held.special && p.state === 'beamCharge') p.beamRelease();
       if (I.pressed.dash) p.dash(p.moveIn.lengthSq() > 0.09 ? p.moveIn.clone().add(V(0, p.vertIn * 0.6, 0)) : null);
-      if (I.pressed.power) p.usePower();
+      // POUVOIR / TECHNIQUE : touche = lancer ; appui long = roue de toutes les techniques débloquées
+      ['power', 'tech'].forEach(k => {
+        if (I.pressed[k]) this.holdK = { k, t0: performance.now() };
+        if (this.holdK && this.holdK.k === k) {
+          if (I.held[k]) { if (performance.now() - this.holdK.t0 > 350) { this.holdK = null; LB.ui.wheel(); } }
+          else if (I.released[k]) { this.holdK = null; if (k === 'power') p.usePower(); else p.useTech(); }
+        }
+      });
       // ÉVEIL : touche = forme suivante, appui long = forme maximale
       if (I.pressed.trans) this.transHold = 0;
       if (I.held.trans && this.transHold !== null) { this.transHold += dt; if (this.transHold > 0.45) { this.transHold = null; p.transformPress(true); } }
@@ -590,11 +611,13 @@
       H.btnTrans.classList.toggle('ready', LB.save.forms > p.form && p.ki >= p.maxKi * 0.3);
       H.btnTrans.classList.toggle('locked', LB.save.forms === 0);
       H.btnSpecial.classList.toggle('dim', p.ki < 25);
-      const pw = LB.POWERS[F.power], cd = Math.max(0, p.powerCd[F.power] || 0);
-      H.powLbl.textContent = pw.short;
-      H.btnPow.style.setProperty('--cd', (cd / (pw.cd * (1 - p.mastery * 0.06)) * 360) + 'deg');
-      H.btnPow.classList.toggle('dim', cd > 0 || p.ki < pw.cost);
-      H.btnPow.style.setProperty('--c', '#' + new T.Color(F.aura).getHexString());
+      [[H.btnPow, H.powLbl, F.power], [H.btnTech, H.techLbl, F.tech]].forEach(([btn, lbl, id]) => {
+        const pw = LB.POWERS[id], cd = Math.max(0, p.powerCd[id] || 0);
+        if (lbl.textContent !== pw.short) lbl.textContent = pw.short;
+        btn.style.setProperty('--cd', (cd / (pw.cd * (1 - p.mastery * 0.06)) * 360) + 'deg');
+        btn.classList.toggle('dim', cd > 0 || p.ki < pw.cost);
+        btn.style.setProperty('--c', '#' + new T.Color(F.aura).getHexString());
+      });
       // combo
       if (this.comboT > 0) { this.comboT -= rdt; if (this.comboT <= 0) this.combo = 0; }
       if (this.combo >= 3) {
@@ -612,9 +635,10 @@
       let dt = rdt;
       if (this.slowT > 0) { this.slowT -= rdt; dt *= this.slowS; }
       if (this.hitstopT > 0) { this.hitstopT -= rdt; dt *= 0.06; }
+      if (this.wheel) dt *= 0.1; // ralenti pendant le choix d'une technique
       this.time += dt;
       if (this.timeStop) { this.timeStop.t += rdt; if (this.timeStop.t > this.timeStop.dur || !this.timeStop.by.alive) this.endTimeStop(); }
-      if (this.mode === 'battle') { this.battleTime += dt; this.controlPlayer(dt); }
+      if (this.mode === 'battle') { this.battleTime += dt; if (!this.wheel) this.controlPlayer(dt); }
       this.updateCine(dt);
       this.fighters.forEach(f => f.update(dt));
       for (let i = 0; i < this.fighters.length; i++) for (let j = i + 1; j < this.fighters.length; j++) {

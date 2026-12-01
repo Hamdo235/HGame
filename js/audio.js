@@ -29,10 +29,21 @@
       const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + dur + 0.05);
     }
-    hit(big) { if (!this.ok) return; this.noise(big ? 0.25 : 0.12, big ? 1800 : 2600, 1, big ? 0.9 : 0.6); this.tone('sine', big ? 140 : 190, 45, big ? 0.25 : 0.12, big ? 0.9 : 0.6); }
+    hit(big, L = 0) {
+      if (!this.ok) return;
+      this.noise((big ? 0.25 : 0.12) * (1 + L), (big ? 1800 : 2600) * (1 - L * 0.4), 1, Math.min(1, (big ? 0.9 : 0.6) + L * 0.3));
+      this.tone('sine', (big ? 140 : 190) * (1 - L * 0.45), 35, (big ? 0.25 : 0.12) * (1 + L), Math.min(1, (big ? 0.9 : 0.6) + L * 0.3));
+      if (L > 0.2) this.tone('triangle', 70 - L * 25, 28, 0.2 + L * 0.3, 0.5 + L * 0.4); // basse lourde : on sent la puissance
+    }
     whoosh() { if (!this.ok) return; this.noise(0.18, 600, 2, 0.35, 'bandpass', 2400); }
     guard() { if (!this.ok) return; this.tone('square', 900, 500, 0.08, 0.15); this.noise(0.08, 3000, 3, 0.3, 'highpass'); }
-    blast() { if (!this.ok) return; this.tone('sawtooth', 300, 900, 0.12, 0.12); this.tone('sine', 600, 1400, 0.15, 0.2); }
+    blast(kind) {
+      if (!this.ok) return;
+      if (kind === 'bolt' || kind === 'laser') { this.tone('square', 1800, 300, 0.08, 0.1); this.noise(0.06, 5000, 2, 0.2, 'highpass'); }
+      else if (kind === 'heavy') { this.tone('sawtooth', 120, 400, 0.2, 0.2); this.noise(0.2, 600, 1, 0.4); }
+      else if (kind === 'fire') { this.noise(0.18, 900, 1, 0.35, 'bandpass', 2500); this.tone('sine', 300, 700, 0.12, 0.12); }
+      else { this.tone('sawtooth', 300, 900, 0.12, 0.12); this.tone('sine', 600, 1400, 0.15, 0.2); }
+    }
     boom(size = 1) { if (!this.ok) return; this.noise(0.5 + size * 0.2, 900, 0.7, Math.min(1, 0.5 + size * 0.15), 'lowpass', 80); this.tone('sine', 90, 30, 0.5 + size * 0.1, 0.8); }
     snap() { if (!this.ok) return; this.noise(0.05, 5000, 4, 0.9, 'highpass'); this.tone('sine', 3000, 1200, 0.05, 0.3); }
     timeStop(on) {

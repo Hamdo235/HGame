@@ -112,16 +112,27 @@
     }
     kiBlast() {
       if (!this.canAct() || this.blastCd > 0 || this.ki < 4) return;
-      this.ki -= this.god ? 0 : 4; this.blastCd = this.isPlayer ? (this.god ? 0.45 : 0.15) : 0.28;
+      const kind = this.isPlayer ? this.F.blastKind : 'normal';
+      const K = { normal: [0.15, 64, 0.42, 1.2, 1], fire: [0.16, 60, 0.5, 1.6, 1.15], bolt: [0.12, 115, 0.3, 1.2, 1.1], void: [0.17, 50, 0.55, 1.8, 1.3],
+        heavy: [0.28, 46, 0.85, 3, 2.4], spread: [0.2, 66, 0.4, 1.4, 1], laser: [0.13, 140, 0.28, 1.4, 1.4], rapid: [0.065, 90, 0.3, 1, 0.6], delay: [0.14, 95, 0.45, 2, 1.6], flick: [0.45, 40, 0.25, 3.5, 3] }[kind];
+      this.ki -= this.god ? 0 : (kind === 'rapid' ? 2 : 4); this.blastCd = this.isPlayer ? K[0] / (this.hasteT > 0 ? 1.8 : 1) : 0.28;
       this.setState('blast'); this.blastHand ^= 1;
       const hand = this.blastHand ? this.rig.J.handL : this.rig.J.handR;
       this.root.updateMatrixWorld(); hand.getWorldPosition(tv);
       this.facing(tv2).multiplyScalar(0.6); tv.add(tv2);
       const dir = V();
       if (this.target) this.target.chestV(dir).sub(tv).normalize(); else this.facing(dir);
-      const dmg = this.stats.blast * this.dmgMult * (this.god ? 3 : 1);
-      this.game.spawnBlast(this, tv.clone(), dir.multiplyScalar(this.god ? 40 : 64), dmg, this.auraColor(), this.god ? 0.25 : 0.42, this.god ? 3.5 : 1.2);
-      LB.audio.blast();
+      const dmg = this.stats.blast * this.dmgMult * K[4];
+      const shots = kind === 'spread' ? [-0.22, 0, 0.22] : [0];
+      shots.forEach(a => {
+        const d = dir.clone().applyAxisAngle(tv3.set(0, 1, 0), a);
+        const b = this.game.spawnBlast(this, tv.clone(), d.multiplyScalar(K[1]), dmg, this.auraColor(), K[2], K[3]);
+        b.kind = kind;
+        if (kind === 'delay') { b.delay = 0.35; b.speed = K[1]; }
+        if (kind === 'laser') { b.pierce = true; b.mesh.scale.set(K[2], K[2], K[2] * 4); b.mesh.lookAt(b.pos.clone().add(b.vel)); }
+        if (kind === 'void') b.homing = 4;
+      });
+      LB.audio.blast(kind);
     }
     beamPress() {
       if (!this.canAct() || this.ki < 25) { if (this.isPlayer && this.ki < 25) this.game.toast('Pas assez de ki'); return; }
@@ -142,6 +153,7 @@
       if (!this.canAct()) return false;
       const id = this.isPlayer ? this.F.power : null; return this.usePowerId(id);
     }
+    useTech() { if (!this.canAct()) return false; return this.usePowerId(this.isPlayer ? this.F.tech : null); }
     usePowerId(id) {
       if (!id || !this.canAct()) return false;
       const P = LB.POWERS[id];
@@ -172,6 +184,7 @@
         this.pos.addScaledVector(d, 4); this.invuln = 0.3; this.setState('free');
       } else if (dir && dir.lengthSq() > 0.09) {
         this.setState('dash'); this.vel.copy(dir).normalize().multiplyScalar(66); this.invuln = 0.22;
+        if (this.isPlayer && this.F.dashHit) { this.dashFrom = this.pos.clone(); this.dashHitDone = new Set(); }
       } else if (this.target && this.target.alive) {
         const t = this.target; t.facing(tv).multiplyScalar(-2.4 * Math.max(1, t.scale * 0.9));
         this.pos.copy(t.pos).add(tv); this.pos.y += 0.2;
@@ -243,11 +256,18 @@
           }
         }
       }
+      const L = att.isPlayer ? att.form / 9 : (att.mult > 1 ? 0.3 : 0.1); // niveau d'impact 0..1
+      // contre les ennemis normaux, les formes élevées projettent à chaque coup
+      if (att.isPlayer && !this.boss && !o.heavy && o.kind === 'melee' && att.form >= 2 && Math.random() < 0.08 + att.form * 0.05) {
+        o.heavy = true; o.knock = tv2.subVectors(this.pos, att.pos).normalize().multiplyScalar(18 + att.form * 3).setY(6 + att.form);
+      }
+      const overkill = !this.boss && !this.isPlayer && dmg >= this.hp && dmg > this.maxHp * 0.5;
       this.hp -= dmg;
-      G.dmgNumber(tv, dmg, this.isPlayer ? '#ff6060' : (o.heavy ? '#ffd040' : '#ffffff'), o.heavy);
-      LB.fx.hitSpark(tv.clone(), att.auraColor(), o.heavy);
-      LB.audio.hit(o.heavy);
-      G.hitstop(o.heavy ? 0.1 : 0.04); G.shake(o.heavy ? 0.45 : 0.12);
+      G.dmgNumber(tv, dmg, this.isPlayer ? '#ff6060' : (o.heavy ? '#ffd040' : L > 0.2 ? '#' + new T.Color(att.auraColor()).lerp(new T.Color(0xffffff), 0.5).getHexString() : '#ffffff'), o.heavy, L);
+      LB.fx.hitSpark(tv.clone(), att.auraColor(), o.heavy, L);
+      LB.audio.hit(o.heavy, L);
+      G.hitstop((o.heavy ? 0.09 : 0.035) * (1 + L * 1.2)); G.shake((o.heavy ? 0.4 : 0.1) * (1 + L * 1.6));
+      if (overkill) { G.popText(tv.clone().add(V().set(0, 0.8, 0)), 'K.O. !', '#ff5a3a', 1.4); LB.fx.explode(tv.clone(), att.auraColor(), 2 + L * 4); G.hitstop(0.08); }
       if (att.isPlayer) G.onHitDealt(att, this, dmg, o);
       if (this.isPlayer) G.onPlayerHit(this);
       if (this.hp <= 0) { this.die(att, o); return true; }
@@ -277,7 +297,8 @@
       // champ temporel de la Forme Chrono : ralentit les ennemis proches
       if (!this.isPlayer && G.player && G.player.alive && G.player.F.slowField && this.distTo(G.player) < 16) dt *= G.player.F.slowField;
       this.st += dt;
-      this.invuln = Math.max(0, this.invuln - dt); this.blastCd -= dt; this.dashCd -= dt; this.strikeCd -= dt; this.instinctT -= dt;
+      this.invuln = Math.max(0, this.invuln - dt); this.blastCd -= dt; this.dashCd -= dt; this.strikeCd -= dt; this.instinctT -= dt; this.hasteT = (this.hasteT || 0) - dt;
+      if (this.hasteT > 0 && Math.random() < 0.5) LB.fx.emit({ pos: this.chestV(V()), color: 0xffd040, count: 1, size: [0.6, 1.2], life: [0.15, 0.3] });
       for (const k in this.powerCd) this.powerCd[k] -= dt;
       if (this.isPlayer && this.form > 0 && this.state !== 'transform') {
         const drain = this.F.drain * (1 - this.mastery * 0.08);
@@ -291,6 +312,7 @@
 
       const t = this.target;
       let S = this.stats.speed * this.spdMult;
+      if (this.hasteT > 0) S *= 1.8;
       if (this.god) S = 2.6; // il marche. Même quand tu veux courir.
       let damp = 8;
       switch (this.state) {
@@ -313,9 +335,11 @@
           else if (this.st > 1.0) this.setState('free');
           damp = 0; break;
         }
-        case 'dash': damp = 0; if (this.st > 0.2) { this.setState('free'); this.vel.multiplyScalar(0.35); } break;
+        case 'dash': damp = 0;
+          if (this.dashHitDone) G.fighters.forEach(e => { if (e.alive && e.team !== this.team && !this.dashHitDone.has(e) && e.distTo(this) < 2.6 * e.scale) { this.dashHitDone.add(e); e.receive(this, { dmg: this.stats.melee * this.dmgMult * 1.5, kind: 'melee', knock: this.vel.clone().normalize().multiplyScalar(8), stun: 0.5 }); LB.powers.bolt(this.chestV(V()), e.chestV(V()), this.auraColor(), 0.4); } });
+          if (this.st > 0.2) { this.setState('free'); this.vel.multiplyScalar(0.35); this.dashHitDone = null; } break;
         case 'attack': {
-          const as = this.isPlayer ? this.stats.aspd * Math.min(1.3, this.spdMult) : 0.9;
+          const as = this.isPlayer ? this.stats.aspd * Math.min(1.3, this.spdMult) * (this.hasteT > 0 ? 1.8 : 1) : 0.9;
           const last = this.combo >= this.comboMax - 1;
           const dur = (last ? 0.4 : 0.25) / as, hitT = (last ? 0.15 : 0.085) / as;
           if (t && t.alive) {
@@ -422,7 +446,8 @@
       let knock;
       if (last) { knock = dir.clone().multiplyScalar(34); knock.y = (t.pos.y - LB.world.groundY(t.pos.x, t.pos.z) > 3 && this.isPlayer && this.comboSeq % 2) ? -30 : 9; this.comboSeq = (this.comboSeq || 0) + 1; }
       else knock = dir.clone().multiplyScalar(3);
-      t.receive(this, { dmg, kind: 'melee', heavy: last, knock, stun: 0.36 });
+      const ok = t.receive(this, { dmg, kind: 'melee', heavy: last, knock, stun: 0.36 });
+      if (ok && last && this.isPlayer && this.F.finisher !== 'upper') LB.powers.finisher(this, t, this.F.finisher);
     }
 
     // ---------- IA ----------

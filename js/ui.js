@@ -51,7 +51,7 @@
     },
     playChapter(i) {
       const c = LB.CHAPTERS[i];
-      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: 1 + i * 0.22, spar: c.spar, finale: c.finale, event: c.event, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
+      this.lastCfg = { mode: 'story', chapter: i, arena: c.arena, waves: c.waves, tokens: c.tokens, scale: 1 + i * 0.1, spar: c.spar, finale: c.finale, event: c.event, boss: c.waves.some(w => w.some(t => LB.ENEMIES[t].boss)) };
       this.launch(this.lastCfg, c.intro, c.tip);
     },
     launch(cfg, intro, tip) {
@@ -187,7 +187,7 @@
       $('freeNote').textContent = 'Bats des boss en mode Histoire pour les ajouter ici. Les combats libres donnent de l\'XP.';
       $('freeGo').onclick = () => {
         LB.audio.ui();
-        const sc = 1 + Math.min(9, s.level / 2.5) * 0.22;
+        const sc = 1 + Math.min(15, s.level / 2.5) * 0.1;
         this.lastCfg = { mode: 'free', arena: this.freeArena, waves: [[this.freeFoe]], tokens: 2, scale: sc, boss: LB.ENEMIES[this.freeFoe].boss, spar: this.freeFoe === 'oru' };
         this.launch(this.lastCfg);
       };
@@ -214,11 +214,11 @@
         B.querySelectorAll('.plus').forEach(b => b.onclick = () => { if (!s.points) return; s.points--; s.stats[b.dataset.k]++; LB.writeSave(); LB.audio.ui(); this.hero(); });
       } else if (this.heroTab === 'forms') {
         const unlockAt = {}; LB.CHAPTERS.forEach((c, k) => { if (c.unlock) unlockAt[c.unlock] = k + 1; if (c.event) unlockAt[c.event.form] = k + 1; });
-        B.innerHTML = '<p class="small">Touche ÉVEIL pour passer à la forme suivante. Maintiens ÉVEIL pour sauter direct à ta forme la plus puissante. Plus tu utilises une forme, plus sa maîtrise monte (dégâts +, consommation −).</p>' + LB.FORMS.map((F, i) => {
+        B.innerHTML = '<p class="small">Touche ÉVEIL pour passer à la forme suivante. Maintiens ÉVEIL pour sauter direct à ta forme la plus puissante. Maintiens POUVOIR ou TECH pour ouvrir la roue : elle contient les techniques de ta forme et de toutes les formes en dessous. Plus tu utilises une forme, plus sa maîtrise monte (dégâts +, consommation −).</p>' + LB.FORMS.map((F, i) => {
           const ok = i <= s.forms, P = LB.POWERS[F.power], m = LB.masteryLevel(F.id);
           const secret = !ok && i >= 7;
           return `<div class="formRow${ok ? '' : ' lock'}"><i style="background:${secret ? '#333' : hex(F.aura)}"></i><span><b>${secret ? '???' : F.name}</b><small>${ok
-            ? `Pouvoir : <strong>${P.name}</strong> · ${P.desc}<br>${F.passive}${i ? `<br>Dégâts ×${F.dmg} · Défense ×${F.def} · ${F.drain ? F.drain + ' ki/s' : 'aucune consommation'}` : ''}`
+            ? `Techniques : <strong>${P.name}</strong> (${P.desc}) · <strong>${LB.POWERS[F.tech].name}</strong> (${LB.POWERS[F.tech].desc})<br>Tir de ki : ${LB.BLAST_DESC[F.blastKind]} · Coup final : ${LB.FINISH_DESC[F.finisher] || 'Uppercut'}<br>${F.passive}${i ? `<br>Dégâts ×${F.dmg} · Défense ×${F.def} · ${F.drain ? F.drain + ' ki/s' : 'aucune consommation'}` : ''}`
             : `Se débloque au chapitre ${unlockAt[i]}`}</small></span><span class="small mast">${ok ? (F.bp === Infinity ? '∞' : '×' + F.bp) + '<br>' + '★'.repeat(m) + '☆'.repeat(5 - m) : 'VERROUILLÉ'}</span></div>`;
         }).join('');
         if (s.forms) { const p = LB.game.player; p.setForm(s.forms); p.setState(s.forms >= 9 ? 'free' : 'charge'); }
@@ -284,6 +284,24 @@
       if (q && LB.game) LB.game.setQuality(s.quality);
     },
 
+    // Roue des techniques : toutes les techniques des formes débloquées jusqu'à la forme actuelle
+    wheel() {
+      const G = LB.game, p = G.player; if (!p || !p.alive || G.mode !== 'battle') return;
+      G.wheel = true; LB.input.reset();
+      const ids = [];
+      for (let i = 0; i <= p.form; i++) { ids.push([LB.FORMS[i].power, i]); ids.push([LB.FORMS[i].tech, i]); }
+      const draw = () => {
+        $('wGrid').innerHTML = ids.map(([id, i]) => {
+          const P = LB.POWERS[id], cd = Math.max(0, p.powerCd[id] || 0), off = cd > 0 || p.ki < P.cost;
+          return `<button class="wt${off ? ' off' : ''}${i === p.form ? ' cur' : ''}" data-id="${id}" style="--c:${hex(LB.FORMS[i].aura)}"><b>${P.name}</b><small>${P.desc}</small><small>${P.cost ? P.cost + ' ki' : 'gratuit'} · ${LB.FORMS[i].short}</small>${cd > 0 ? `<span class="cd">${Math.ceil(cd)} s</span>` : ''}</button>`;
+        }).join('');
+        $('wGrid').querySelectorAll('[data-id]').forEach(b => b.onclick = (e) => { e.stopPropagation(); close(); p.usePowerId(b.dataset.id); });
+      };
+      const close = () => { G.wheel = false; $('wheel').hidden = true; LB.input.reset(); };
+      $('wheel').onclick = (e) => { if (e.target.id === 'wheel') close(); };
+      $('wClose').onclick = close;
+      draw(); $('wheel').hidden = false; LB.audio.ui();
+    },
     pause() {
       const G = LB.game; if (G.mode !== 'battle' || G.battleOver) return;
       G.mode = 'paused'; LB.audio.chargeLoop(false); this.show('pause');

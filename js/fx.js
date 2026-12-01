@@ -187,10 +187,13 @@
       }
     }
 
-    hitSpark(pos, color, big) {
-      this.emit({ pos, color: 0xffffff, count: big ? 18 : 8, speed: big ? 16 : 10, size: [0.15, 0.35], life: [0.1, 0.25], drag: 6 });
-      this.emit({ pos, color, count: big ? 14 : 6, speed: big ? 10 : 6, size: [0.4, 0.8], life: [0.15, 0.3], drag: 5 });
-      this.sphere(pos, 0xffffff, 0.2, big ? 1.4 : 0.8, 0.12, 0.9);
+    hitSpark(pos, color, big, L = 0) {
+      const k = 1 + L * 1.6;
+      this.emit({ pos, color: 0xffffff, count: (big ? 18 : 8) * k, speed: (big ? 16 : 10) * (1 + L * 0.6), size: [0.15, 0.35 * k], life: [0.1, 0.25], drag: 6 });
+      this.emit({ pos, color, count: (big ? 14 : 6) * k, speed: (big ? 10 : 6) * (1 + L * 0.6), size: [0.4 * k, 0.8 * k], life: [0.15, 0.3 + L * 0.2], drag: 5 });
+      this.sphere(pos, 0xffffff, 0.2, (big ? 1.4 : 0.8) * (1 + L * 0.8), 0.12, 0.9);
+      if (L > 0.15) { this.sphere(pos, color, 0.3, (big ? 2.2 : 1.3) * (1 + L), 0.18, 0.5); this.ring(pos, color, 0.3, (big ? 4 : 2.2) * (1 + L), 0.22, { alpha: 0.8 }); }
+      if (L > 0.4 && big) this.flash(pos, color, 2 + L * 3);
     }
 
     // ----- Aura -----

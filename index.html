@@ -262,6 +262,26 @@ textarea { font-size: 12px; height: 70px; resize: none; }
 body.timestop #c { filter: grayscale(0.85) contrast(1.15) brightness(0.95) hue-rotate(10deg); }
 body.timestop.tsEnemy #c { filter: grayscale(0.7) sepia(0.5) contrast(1.2); }
 body.timestop #flash { background: #fff; }
+
+/* ---------- v3 : bouton TECH + roue des techniques ---------- */
+.cbtn.tech { --s: 58px; right: calc(var(--sr) + 12px + 178px * var(--bs)); bottom: calc(var(--sb) + 14px + 140px * var(--bs)); font-size: calc(58px * var(--bs) * 0.19); }
+.cbtn.up { right: calc(var(--sr) + 12px + 240px * var(--bs)); bottom: calc(var(--sb) + 14px + 118px * var(--bs)); }
+.cbtn.down2 { right: calc(var(--sr) + 12px + 240px * var(--bs)); bottom: calc(var(--sb) + 14px + 66px * var(--bs)); }
+.lefty .cbtn.tech { right: auto; left: calc(var(--sl) + 12px + 178px * var(--bs)); }
+.lefty .cbtn.up { left: calc(var(--sl) + 12px + 240px * var(--bs)); } .lefty .cbtn.down2 { left: calc(var(--sl) + 12px + 240px * var(--bs)); }
+#wheel { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(7,8,14,0.55), rgba(7,8,14,0.88)); padding: calc(var(--st) + 10px) var(--sr) calc(var(--sb) + 10px) var(--sl); }
+#wheel[hidden] { display: none; }
+.wbox { width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.whdr { display: flex; align-items: baseline; gap: 12px; }
+.whdr b { font-family: var(--display); font-size: 30px; letter-spacing: 0.08em; }
+.whdr button { margin-left: auto; background: var(--panel); border: 1px solid var(--line); width: 40px; height: 36px; font-size: 18px; }
+.wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; overflow-y: auto; touch-action: pan-y; min-height: 0; }
+.wt { position: relative; text-align: left; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, #fff); padding: 6px 10px 5px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wt b { font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: 0.04em; line-height: 1; }
+.wt small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.wt .cd { position: absolute; right: 8px; top: 6px; font-family: var(--display); font-size: 18px; color: var(--gold); }
+.wt.off { opacity: 0.4; }
+.wt.cur { box-shadow: inset 0 0 0 1px var(--c, #fff); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -303,6 +323,7 @@ body.timestop #flash { background: #fff; }
   <button class="cbtn charge" data-btn="charge">CHARGE</button>
   <button class="cbtn special" data-btn="special">RAYON</button>
   <button class="cbtn power" data-btn="power"><span class="ring"></span><span id="powLbl">KIAI</span></button>
+  <button class="cbtn power tech" data-btn="tech"><span class="ring"></span><span id="techLbl">RAFALE</span></button>
   <button class="cbtn trans" data-btn="trans">ÉVEIL</button>
   <button class="cbtn up" data-btn="up" aria-label="Monter">▲</button>
   <button class="cbtn down2" data-btn="down" aria-label="Descendre">▼</button>
@@ -362,6 +383,9 @@ body.timestop #flash { background: #fff; }
   </div>
 </section>
 
+<section id="wheel" hidden>
+  <div class="wbox"><div class="whdr"><b>TECHNIQUES</b><span class="small">Le temps ralentit · touche une technique</span><button id="wClose" aria-label="Fermer">✕</button></div><div class="wgrid" id="wGrid"></div></div>
+</section>
 <section id="rotate" class="screen" hidden><div class="ph"></div><b>Tourne ton téléphone</b><span class="small">Le jeu se joue en paysage.</span></section>
 <section id="start" class="screen"><h1 class="logo">LIMIT<br>BREAKER<span>AU-DELÀ</span></h1><p id="startTxt">CHARGEMENT…</p><div id="loadErr"></div></section>
 
