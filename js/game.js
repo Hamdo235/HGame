@@ -164,7 +164,7 @@
         for (const f of this.fighters) {
           if (!f.alive || f.team === b.owner.team) continue;
           if (f.chestV(tv).distanceTo(b.pos) < 0.85 * f.scale + 0.3) {
-            if (f.god) { // renvoyé d'une pichenette
+            if (f.god || (f.isPlayer && f.F.mirror)) { // renvoyé d'une pichenette
               b.vel.negate().multiplyScalar(1.3); b.owner = f; b.target = f.target; b.color = 0xffffff; b.dmg *= 3; b.life = 2;
               b.mesh.userData.glow.material.color.set(0xffffff); LB.audio.guard(); this.popText(tv, 'RENVOYÉ', '#bfe8ff');
               break;
@@ -443,7 +443,7 @@
     updateCine(dt) {
       const C = this.cine; if (!C) return;
       C.t += dt;
-      const f = C.f; const dur = C.big ? 2.6 : C.kind === 'phase' ? 2.2 : 1.1;
+      const f = C.f; const dur = C.big ? 2.6 : C.kind === 'phase' ? 2.2 : (C.quick ? 0.55 : 1.1);
       const c = f.chestV(V());
       if (C.kind === 'transform') {
         const F = LB.FORMS[f.nextForm];
@@ -542,7 +542,7 @@
       });
       // ÉVEIL : touche = forme suivante, appui long = forme maximale
       if (I.pressed.trans) this.transHold = 0;
-      if (I.held.trans && this.transHold !== null) { this.transHold += dt; if (this.transHold > 0.45) { this.transHold = null; p.transformPress(true); } }
+      if (I.held.trans && this.transHold !== null) { this.transHold += dt; if (this.transHold > 0.4) { this.transHold = null; LB.ui.formWheel(); } }
       if (I.released.trans && this.transHold !== null) { this.transHold = null; p.transformPress(false); }
       if (I.pressed.target) this.retarget(false);
     }
@@ -572,9 +572,9 @@
         else if (Math.hypot(p.vel.x, p.vel.z) > 3) want = Math.atan2(p.vel.x, p.vel.z);
         this.camYaw = angLerp(this.camYaw, want, 1 - Math.exp(-(t ? 4.5 : 2) * rdt));
         const dist3 = t ? t.chestV(V()).distanceTo(pc) : 0;
-        const wantDist = (4.4 + (t ? Math.min(2.5, dist3 * 0.035) : 0) + (p.state === 'charge' ? 1 : 0) + (this.clash ? 2 : 0)) * Math.max(1, p.scale * 0.95) + (p.god ? 0.6 : 0);
+        const wantDist = (4.4 + (t ? Math.min(2.5, dist3 * 0.035) : 0) + (p.state === 'charge' ? 1 : 0) + (this.clash ? 2 : 0)) * Math.max(1, p.scale * (p.scale > 2 ? 1.35 : 0.95)) + (p.god ? 0.6 : 0);
         this.camDist += (wantDist - this.camDist) * (1 - Math.exp(-3 * rdt));
-        const wantH = 1.1 - (t ? Math.max(-3, Math.min(4, (t.pos.y - p.pos.y) * 0.3)) : 0) + (p.god ? -0.5 : 0);
+        const wantH = 1.1 + (p.scale > 1.5 ? (p.scale - 1) * 1.4 : 0) - (t ? Math.max(-3, Math.min(4, (t.pos.y - p.pos.y) * 0.3)) : 0) + (p.god ? -0.5 : 0);
         this.camH += (wantH - this.camH) * (1 - Math.exp(-3 * rdt));
         const hd = V(Math.sin(this.camYaw), 0, Math.cos(this.camYaw)), right = V(-hd.z, 0, hd.x);
         desired = pc.clone().addScaledVector(hd, -this.camDist).addScaledVector(right, 0.9); desired.y += this.camH;

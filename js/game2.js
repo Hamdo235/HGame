@@ -153,7 +153,7 @@
     }
     if (C.kind === 'transform') {
       // étapes : les yeux changent, les débris flottent, le sol se fissure, puis l'explosion
-      const f = C.f, Fn = LB.FORMS[f.nextForm], dur = C.big ? 2.6 : 1.1;
+      const f = C.f, Fn = LB.FORMS[f.nextForm], dur = C.big ? 2.6 : (C.quick ? 0.55 : 1.1);
       if (!C.eyes && C.t > dur * 0.2) { C.eyes = true; f.rig.setEyes(Fn.eyes || f.rig.baseEyes); }
       if (C.big && Math.random() < 0.5) { const gy = LB.world.groundY(f.pos.x, f.pos.z); LB.fx.rocks(V(f.pos.x + rnd(-6, 6), gy + 0.2, f.pos.z + rnd(-6, 6)), LB.world.rockColor, 1, 3); }
       if (C.big && !C.crack && C.t > dur * 0.4) { C.crack = true; const gy = LB.world.groundY(f.pos.x, f.pos.z); LB.fx.ring(V(f.pos.x, gy + 0.08, f.pos.z), 0x101010, 0.5, 7, 1.2, { ground: true, alpha: 0.7 }); LB.audio.rumble(); }

@@ -344,6 +344,11 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 #credits p { font-size: 22px; font-weight: 700; margin: 0; line-height: 1.4; }
 #credits .big { font-family: var(--display); font-size: 44px; color: var(--gold); margin-top: 60px; }
 @keyframes roll { to { transform: translateY(calc(-100% - 20px)); } }
+#pEl { font-size: 14px; letter-spacing: 0.12em; }
+#tAff { font-weight: 700; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin-top: 3px; text-shadow: 0 1px 0 #000; }
+#tAff b { font-weight: 800; }
+.wt .eff, .wt .res { display: block; font-family: var(--display); font-size: 16px; letter-spacing: 0.06em; line-height: 1; margin-top: 2px; }
+.wt .eff { color: #7aff9a; } .wt .res { color: #9a9aaa; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -356,13 +361,13 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 
 <div id="hud" hidden>
   <div id="pPanel">
-    <div class="nameRow"><span id="pName">KAEN</span><span id="pForm">BASE</span></div>
+    <div class="nameRow"><span id="pName">KAEN</span><span id="pForm">BASE</span><span id="pEl"></span></div>
     <div class="bar bevel"><i class="lag" id="pHpLag"></i><i class="hp" id="pHp"></i></div>
     <div class="bar ki"><i class="kiF" id="pKi"></i></div>
     <div class="bpRow"><small>PUISSANCE</small><span id="pBp">0</span></div>
   </div>
   <div id="tPanel" hidden data-btn="target">
-    <div class="nameRow"><span id="tName"></span></div><div id="tPips"></div>
+    <div class="nameRow"><span id="tName"></span></div><div id="tPips"></div><div id="tAff"></div>
     <div class="bar"><i class="lag" id="tHpLag"></i><i class="hp" id="tHp"></i></div>
   </div>
   <div id="waveLbl"></div>
@@ -496,6 +501,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <script src="js/game2.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/forms3.js"></script>
 
 </body>
 </html>
