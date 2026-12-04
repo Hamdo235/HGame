@@ -81,7 +81,7 @@
     if (vic.def.phaseWeak) weak = vic.def.phaseWeak[Math.min(vic.phaseI || 0, vic.def.phaseWeak.length - 1)];
     if (vic.adaptedEl) resist.push(vic.adaptedEl);
     if (resist.includes(el)) return { m: 0.35, tag: 'res' };
-    if (weak.includes(el)) return { m: 2.2, tag: 'eff' };
+    if (weak.includes(el)) return { m: 2.5, tag: 'eff' };
     return { m: 1 };
   };
   LB.affText = (def, phaseI = 0, adapted) => {
@@ -92,12 +92,34 @@
     return (w.length ? `FAIBLE ${fmt(w)}` : '') + (w.length && r.length ? ' · ' : '') + (r.length ? `RÉSISTE ${fmt(r)}` : '');
   };
 
+  // ---------- Protection du joueur (équilibrage fin de jeu) ----------
+  // 1) Plafond par coup, en part de la vie max : un boss ne peut plus tuer en 2-3 coups.
+  //    Le plafond est divisé par la défense de la forme : les formes solides encaissent mieux.
+  // 2) Garde élémentaire : la forme dont le boss a peur réduit aussi les dégâts qu'il t'inflige.
+  const CAP = { melee: 0.065, blast: 0.06, beam: 0.17, ult: 0.2 }, CAP_REF = 1.6;
+  LB.guardPlayer = (p, att, o) => {
+    let dmg = Math.min(o.dmg, (CAP[o.kind] || 0.12) * p.maxHp * CAP_REF);
+    if (att.def && (att.def.boss || att.def.weak)) {
+      const el = p.F.el || 'neutre';
+      let weak = att.def.weak || [];
+      if (att.def.phaseWeak) weak = att.def.phaseWeak[Math.min(att.phaseI || 0, att.def.phaseWeak.length - 1)];
+      const g = el === 'all' ? 0.8 : weak.includes(el) ? 0.6 : 1;
+      if (g < 1) {
+        dmg *= g;
+        const G = p.game;
+        if (!p.egT || G.time - p.egT > 2.5) { p.egT = G.time; G.popText(p.chestV(V()).add(V(0, 1.1, 0)), 'GARDE ÉLÉMENTAIRE', '#7aff9a', 0.9); }
+      }
+    }
+    return dmg === o.dmg ? o : Object.assign({}, o, { dmg });
+  };
+
   // ---------- Fighter : dégâts élémentaires, miroir, colosse, dragon, multiplication ----------
   const F = LB.Fighter.prototype;
   const dmgD = Object.getOwnPropertyDescriptor(F, 'dmgMult');
   Object.defineProperty(F, 'dmgMult', { get() { let m = dmgD.get.call(this); if (this.isPlayer && this.elanT > 0) m *= 1.3; return m; } });
   const baseRecv = F.receive;
   F.receive = function (att, o) {
+    if (this.isPlayer && att && !att.isPlayer && o && o.dmg > 0) o = LB.guardPlayer(this, att, o);
     if (att && att.isPlayer && !this.isPlayer && this.def) {
       const a = LB.affinity(att, this);
       if (a.m !== 1) {
@@ -345,7 +367,7 @@
         : F.special ? `Forme spéciale · ${F.unlockTxt}` : `Se débloque au chapitre ${unlockAt[i]}`}</small></span><span class="small mast">${ok ? '★'.repeat(m) + '☆'.repeat(5 - m) : 'VERROUILLÉ'}</span></div>`;
     };
     const ownedList = owned();
-    B.innerHTML = `<p class="small">Chaque forme a un <b>élément</b>. Contre un ennemi FAIBLE à cet élément, tes dégâts sont multipliés par 2,2 ; s'il RÉSISTE, ils sont divisés par 3. Regarde sous la barre de vie de ta cible, et change de forme : chaque changement déclenche un CHOC D'ÉVEIL (+30% de dégâts pendant 3 s).</p>
+    B.innerHTML = `<p class="small">Chaque forme a un <b>élément</b>. Contre un ennemi FAIBLE à cet élément, tes dégâts sont multipliés par 2,5 et ses coups te font 40 % de dégâts en moins (GARDE ÉLÉMENTAIRE) ; s'il RÉSISTE, tes dégâts sont divisés par 3. Regarde sous la barre de vie de ta cible, et change de forme : chaque changement déclenche un CHOC D'ÉVEIL (+30% de dégâts pendant 3 s).</p>
       <p class="small">ÉVEIL : touche = forme suivante · <b>maintiens = roue des formes</b> (transformation directe).</p>
       <div class="lbl">COMMENCER LES COMBATS EN</div><div class="chips">${ownedList.map(i => `<button class="chip${sf === i ? ' on' : ''}" data-sf="${i}"><span class="sw" style="background:${hex(LB.FORMS[i].aura)}"></span>${LB.FORMS[i].short}</button>`).join('')}</div>
       <div class="lbl" style="margin-top:6px">LA CHAÎNE DES ÉVEILS</div>` + LB.FORMS.map((F, i) => F.special ? '' : row(F, i)).join('') +
