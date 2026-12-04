@@ -3,7 +3,8 @@
 Jeu de combat 3D style anime, jouable dans Safari sur iPhone (web app, sans App Store).
 
 - **Histoire** : Saga I (16 chapitres) + Saga II « L'Anomalie » (8 chapitres), 10 arènes dont 5 dimensions (Dieux, Chaos, Temporelle, Interdite, Originelle), météo (pluie, orage, brouillard).
-- **Éléments** : chaque forme a un élément (Feu, Foudre, Ombre, Lumière, Terre, Temps) ; chaque boss a des faiblesses (×2,5 sur tes dégâts, et −40 % sur les siens : garde élémentaire) et des résistances (×0,35). Aucun coup ennemi ne peut retirer plus d'une petite part de ta vie : les boss de fin ne tuent plus en 2-3 coups. Roue des formes (maintenir ÉVEIL), forme de départ, choc d'Éveil à chaque changement.
+- **Éléments** : chaque forme a un élément (Feu, Foudre, Ombre, Lumière, Terre, Temps) ; chaque boss a des faiblesses (×2,5 sur tes dégâts, et −40 % sur les siens : garde élémentaire) et des résistances (×0,35). Aucun coup ennemi ne peut retirer plus d'une petite part de ta vie : les boss de fin ne tuent plus en 2-3 coups. Roue des formes (maintenir ÉVEIL), forme de départ, choc d'Éveil à chaque changement. Les Éveils ne consomment plus de ki.
+- **Ciblage** : touche un ennemi pour le viser (ou bouton CIBLE / sa barre de vie / Tab), marqueur au-dessus de la cible, flèches vers les ennemis hors écran, case « FORME EFFICACE » qui te transforme d'un toucher dans la forme qui fait mal à la cible.
 - **5 formes spéciales** : Mini-Kaen, Colosse, Miroir, Multiplication, Dragon.
 - **15 formes** (dont Démoniaque, Céleste, Instable, Primordiale, Transcendante), une attaque ULTIME par forme (jauge LIMITE).
 - Boss à 2-5 phases : boucliers, sceaux, invocations, retour dans le temps, pièges au sol, IA qui s'adapte au style du joueur.

@@ -318,13 +318,12 @@
       if (this.hasteT > 0 && Math.random() < 0.5) LB.fx.emit({ pos: this.chestV(V()), color: 0xffd040, count: 1, size: [0.6, 1.2], life: [0.15, 0.3] });
       for (const k in this.powerCd) this.powerCd[k] -= dt;
       this.tick2(dt);
+      // les Éveils ne consomment plus de ki en continu (demande du joueur) : le ki se recharge dans toutes les formes
       if (this.isPlayer && this.form > 0 && this.state !== 'transform') {
-        const drain = this.F.drain * (1 - this.mastery * 0.08);
-        this.ki -= drain * dt;
         if (this.F.regen) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.F.regen * dt);
         if (G.mode === 'battle') { LB.save.mastery[this.F.id] = (LB.save.mastery[this.F.id] || 0) + dt * (LB.sk && LB.sk('b6') ? 2 : 1); }
-        if (this.ki <= 0) { this.ki = 0; this.setForm(0); G.toast('Ki épuisé · retour à la forme de base'); }
-      } else if (this.state !== 'charge' && this.alive) this.ki = Math.min(this.maxKi, this.ki + (this.isPlayer ? (LB.sk && LB.sk('e1') ? 3.5 : 1.5) : 2.5) * dt);
+      }
+      if (this.state !== 'charge' && this.alive) this.ki = Math.min(this.maxKi, this.ki + (this.isPlayer ? (LB.sk && LB.sk('e1') ? 3.5 : 1.5) : 2.5) * dt);
       if (this.burnT > 0 && this.alive) { this.burnT -= dt; this.hp -= this.burnDps * dt; if (Math.random() < 0.4) LB.fx.emit({ pos: this.chestV(V()), color: 0xff5a20, count: 1, up: 4, size: [0.3, 0.6], life: [0.3, 0.5], spread: 0.5 }); if (this.hp <= 0) this.die(G.player); }
       if (!this.isPlayer && this.alive) this.ai(dt);
 

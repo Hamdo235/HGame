@@ -349,6 +349,21 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 #tAff b { font-weight: 800; }
 .wt .eff, .wt .res { display: block; font-family: var(--display); font-size: 16px; letter-spacing: 0.06em; line-height: 1; margin-top: 2px; }
 .wt .eff { color: #7aff9a; } .wt .res { color: #9a9aaa; }
+
+/* ---------- Ciblage : bouton CIBLE, flèches hors écran, conseil de forme ---------- */
+.cbtn.tgt { --s: 52px; right: calc(var(--sr) + 10px); top: calc(var(--st) + 96px); bottom: auto; font-size: 13px; --c: var(--danger); border-color: rgba(255,61,79,0.8); line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cbtn.tgt small { font-family: var(--ui); font-size: 11px; font-weight: 700; color: var(--muted); }
+#tgtBtn[hidden], #formTip[hidden] { display: none; }
+.offArrow { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: none; pointer-events: none;
+  background: rgba(255,255,255,0.75); clip-path: polygon(100% 50%, 0 0, 25% 50%, 0 100%); filter: drop-shadow(0 0 3px #000); }
+.offArrow.tgt { width: 30px; height: 30px; margin: -15px 0 0 -15px; background: var(--danger); animation: pulse .4s infinite alternate; }
+#formTip { position: absolute; right: calc(var(--sr) + 72px); top: calc(var(--st) + 98px); pointer-events: auto; touch-action: none; text-align: right;
+  background: var(--panel); border: 1px solid var(--c, #fff); border-right: 4px solid var(--c, #fff); padding: 4px 10px 3px; display: flex; flex-direction: column; line-height: 1; gap: 1px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c, #fff) 45%, transparent); animation: pulse .7s infinite alternate; }
+#formTip small { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+#formTip b { font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; color: #fff; }
+#formTip span { font-family: var(--display); font-size: 14px; letter-spacing: 0.1em; }
+.lefty .cbtn.tgt { right: calc(var(--sr) + 10px); left: auto; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-height: 420px) { .logo { font-size: 60px; } .mbtn { font-size: 22px; padding: 4px 12px 1px; } .mbtn.sec { font-size: 19px; } .card h2 { font-size: 48px; } .hdr h2 { font-size: 28px; } }
 </style>
@@ -383,6 +398,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
   <div id="nameCard" class="card2"><small></small><b></b></div>
   <div id="ultCard" class="card2"><small></small><b></b></div>
   <div id="bpCard"><small></small><b></b></div>
+  <button id="formTip" hidden aria-label="Prendre la forme efficace"></button>
 </div>
 
 <div id="controls" hidden>
@@ -401,6 +417,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
   <div id="chaseLbl">POURSUITE !</div>
   <button class="cbtn up" data-btn="up" aria-label="Monter">▲</button>
   <button class="cbtn down2" data-btn="down" aria-label="Descendre">▼</button>
+  <button class="cbtn tgt" id="tgtBtn" data-btn="target" aria-label="Changer de cible" hidden>CIBLE<small></small></button>
 </div>
 <div id="flash"></div>
 
@@ -458,7 +475,8 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <section id="pause" class="screen scrimFull" hidden>
   <div class="card panel">
     <h2>PAUSE</h2>
-    <p class="small">R : ultime · L+J : projection · J après une projection : poursuite · J/K/L : frappe/ki/garde · I : dash · U : charge · O : rayon · P : pouvoir · T : éveil (maintenir = forme max) · Espace/Maj : monter/descendre · Tab : cible</p>
+    <p class="small"><b>Tactile</b> : touche un ennemi (ou sa barre de vie, ou le bouton CIBLE) pour le viser · maintiens ÉVEIL pour la roue des formes · maintiens POUVOIR ou TECH pour la roue des techniques · la case « FORME EFFICACE » te transforme directement dans la forme qui fait mal à ta cible.</p>
+    <p class="small"><b>Clavier</b> : R : ultime · L+J : projection · J après une projection : poursuite · J/K/L : frappe/ki/garde · I : dash · U : charge · O : rayon · P : pouvoir · T : éveil (maintenir = forme max) · Espace/Maj : monter/descendre · Tab : cible</p>
     <div class="row"><button class="mbtn" id="pResume"><span>REPRENDRE</span></button><button class="mbtn" id="pRetry"><span>RECOMMENCER</span></button><button class="mbtn" id="pQuit"><span>QUITTER</span></button></div>
   </div>
 </section>
@@ -502,6 +520,7 @@ body.glitch #c { filter: invert(1) hue-rotate(90deg); }
 <script src="js/ui.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/forms3.js"></script>
+<script src="js/target4.js"></script>
 
 </body>
 </html>

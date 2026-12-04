@@ -244,7 +244,7 @@
         B.querySelectorAll('.plus').forEach(b => b.onclick = () => { if (!s.points) return; s.points--; s.stats[b.dataset.k]++; LB.writeSave(); LB.audio.ui(); this.hero(); });
       } else if (this.heroTab === 'forms') {
         const unlockAt = {}; LB.CHAPTERS.forEach((c, k) => { if (c.unlock) unlockAt[c.unlock] = k + 1; if (c.event) unlockAt[c.event.form] = k + 1; });
-        B.innerHTML = '<p class="small">Touche ÉVEIL pour passer à la forme suivante. Maintiens ÉVEIL pour sauter direct à ta forme la plus puissante. Maintiens POUVOIR ou TECH pour ouvrir la roue : elle contient les techniques de ta forme et de toutes les formes en dessous. Plus tu utilises une forme, plus sa maîtrise monte (dégâts +, consommation −).</p>' + LB.FORMS.map((F, i) => {
+        B.innerHTML = '<p class="small">Touche ÉVEIL pour passer à la forme suivante. Maintiens ÉVEIL pour sauter direct à ta forme la plus puissante. Maintiens POUVOIR ou TECH pour ouvrir la roue : elle contient les techniques de ta forme et de toutes les formes en dessous. Plus tu utilises une forme, plus sa maîtrise monte (dégâts +, techniques rechargées plus vite). Les Éveils ne consomment plus de ki : reste transformé aussi longtemps que tu veux.</p>' + LB.FORMS.map((F, i) => {
           const ok = i <= s.forms, P = LB.POWERS[F.power], m = LB.masteryLevel(F.id);
           const secret = !ok && i >= 7;
           return `<div class="formRow${ok ? '' : ' lock'}"><i style="background:${secret ? '#333' : hex(F.aura)}"></i><span><b>${secret ? '???' : F.name}</b><small>${ok
